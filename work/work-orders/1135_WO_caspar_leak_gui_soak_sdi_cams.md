@@ -62,6 +62,18 @@ Follow-up to WO-1133 (45 h API-driven soak, leak NOT reproduced; next suspect De
 
 (pending — filled in at the end of the run)
 
+### Check-ins
+
+- **26.11 21:41 (2.0 h).** Unit active, 55 actions / 26 takes, 0 bursts / valves / GUI relaunches. Caspar RSS saw-tooth
+  5.4–6.6 GB per half hour, no upward drift; MemAvailable 53 GB; godot 1.5 GB flat. 11 action errors = two driver bugs,
+  fixed and the unit restarted with the same `--out` (SIGTERM restored TŁO BAZWE first; counters in status.json restart,
+  events/samples append):
+  - `moveTo` bowed path stepped to x = −3 near the left edge → xdotool "unrecognized option '-3'"; the pointer stayed
+    mid-path, so the owner detector paused the run 10 min (events 19:37 `owner-active` at 3,636 = the soak itself).
+    Each path step is now clamped to the screen.
+  - 9 × `"TAKE" is disabled`: staging the card already on PGM stages nothing. `cards()` now reads the card's meta label
+    (`… · PGM`) and `stage()` skips that card; a disabled TAKE is logged as `stage (TAKE disabled)`, not an error.
+
 ## Cleanup at the end
 
 Relaunch the GUI without the listener (kill godot, then `run-client.sh --autostart` per keep-godot-gui-open), delete

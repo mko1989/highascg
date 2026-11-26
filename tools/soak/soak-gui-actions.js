@@ -28,7 +28,8 @@ function cards(es) {
 	for (const c of find(es, (e) => e.kind === 'control' && String(e.tip).startsWith(CARD_TIP))) {
 		const labels = find(es, (e) => e.kind === 'label' && io.inside(e, c) && !/layers ·|^\d+ layers/.test(e.label))
 		labels.sort((a, b) => a.cy - b.cy)
-		out.push({ ...c, name: labels[0]?.label || '?' })
+		const meta = one(es, (e) => e.kind === 'label' && io.inside(e, c) && /layers ·/.test(e.label))
+		out.push({ ...c, name: labels[0]?.label || '?', onPgm: /· PGM$/.test(meta?.label || '') })
 	}
 	return out
 }
@@ -68,6 +69,7 @@ async function ensureHome(closeEditor) {
 async function clickTake(where) {
 	const es = await snap()
 	const take = one(es, (e) => e.kind === 'button' && e.label === 'TAKE')
+	if (take && take.enabled === false) return false
 	await io.clickEntry(take)
 	ctx.st.lookName = where
 	ctx.onTake(where)
@@ -75,7 +77,8 @@ async function clickTake(where) {
 
 async function stage({ name = null, takeP = 0.7 } = {}) {
 	const es = await ensureHome(true)
-	const cs = cards(es).filter((c) => !name || c.name === name)
+	// The look already on PGM stages nothing new (TAKE stays disabled), so an operator picks another one.
+	const cs = cards(es).filter((c) => (!name || c.name === name) && !(c.onPgm && !name))
 	if (!cs.length) throw new Error(`no look card${name ? ` "${name}"` : ''} on screen`)
 	const c = pick(cs)
 	const p = thumb(c)
@@ -83,7 +86,7 @@ async function stage({ name = null, takeP = 0.7 } = {}) {
 	ctx.st.phase = `${ctx.st.block}:stage`
 	if (Math.random() >= takeP) return { act: 'stage', look: c.name }
 	await sleep(rnd(2, 10) * 1000)
-	await clickTake(c.name)
+	if ((await clickTake(c.name)) === false) return { act: 'stage (TAKE disabled)', look: c.name }
 	return { act: 'stage+take', look: c.name }
 }
 

@@ -61,7 +61,9 @@ async function moveTo(x, y) {
 		const t = i / steps
 		const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2
 		const b = Math.sin(Math.PI * t) * bow
-		xdo(['mousemove', String(Math.round(p.x + (x - p.x) * e + nx * b)), String(Math.round(p.y + (y - p.y) * e + ny * b))])
+		const px = Math.max(1, Math.min(1918, Math.round(p.x + (x - p.x) * e + nx * b)))
+		const py = Math.max(1, Math.min(1078, Math.round(p.y + (y - p.y) * e + ny * b)))
+		xdo(['mousemove', String(px), String(py)])
 		await sleep(rint(6, 16))
 	}
 	xdo(['mousemove', String(x), String(y)])
