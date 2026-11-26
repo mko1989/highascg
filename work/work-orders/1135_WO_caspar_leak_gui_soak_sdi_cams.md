@@ -1,0 +1,68 @@
+# WO-1135 — Caspar memory leak: 85 h soak driven through the operator GUI, SDI cameras on DeckLink 1–3
+**Area:** caspar-build, engine, video-io, godot-client
+**Status: IN PROGRESS (soak running 26.11 19:42 → 30.11 08:00 on the box)**
+
+Owner, 26.11: *"i have more time now for another soak test to catch whats causing the memory spike. i want you to run
+it by moving the mouse and clicking in gui like i would. it can run to at least monday morning so quite long. ive also
+connected an sdi camera to 3 decklink ports so we can see if that has any effect."*
+
+Follow-up to WO-1133 (45 h API-driven soak, leak NOT reproduced; next suspect DeckLink A/V resync) and WO-1132
+(`~/.highascg/log/caspar-memory.jsonl`).
+
+## Investigation
+
+- Box state at start (26.11 19:19, up 23 min): Caspar RSS 4.1 GB; ch 4/5/6 = `PLAY n DECKLINK 1/2/3` (1080p50), the
+  camera live on all three (`caspar print 4`: luma 90, nonblack 1.0). At start-up the log already showed
+  `DeckLink 8K Pro [2|1080p5000] Excessive A/V sync drift detected (49ms), recreating filters to resync`, the
+  message WO-1133 lined up with the 21.11 step.
+- No look used the DeckLink inputs, so cameras alone would only exercise ch 4–6. A look **SOAK cams** (L10–L12 =
+  DeckLink 1/2/3, spread across the 3840×768 Dioda canvas) was built in the GUI: + tile → drag each Sources ▸ Live
+  DeckLink row onto the editor → nudge → right-click ▸ Rename. Taking it routes the three inputs into PGM/PRV.
+- Fixed coordinates are not usable for 85 h: the Inspector width changes per tab/selection (look editor TAKE/Close
+  moved 1474→1431 px) and the deck scrolls. **Slip during setup:** a right-click computed from a stale screenshot hit
+  the "kurtyna" card and renamed it; renamed back at once and the project was diffed against the pre-test snapshot
+  (`~/.highascg/soak/gui-baseline/project-before.json`): only the new look differs. Hence the driver never clicks a
+  coordinate it did not get from a fresh control list.
+
+## What was done
+
+- The operator GUI on :0 was relaunched with its read-only listener (`--e2e=99_remote --e2e-remote-port=6299`,
+  godot/client/e2e/scenarios/99_remote.gd): it reports every labelled control's screen rect; input stays real X
+  (xdotool on :0). `tools/test-agent/ui` refuses :0 by design, so the soak has its own hands.
+- `tools/soak/soak-gui-io.js` — eyes (list/state/ping), hands (curved eased pointer paths, off-centre clicks, drags,
+  wheel), a DENY list every click passes (delete/remove/FTB/apply/reset/network/save/rename/server/…), owner-pointer
+  detection (pause 10 min), GUI relaunch, burst diagnostics helpers.
+- `tools/soak/soak-gui-actions.js` — operator actions: stage a look (thumbnail click) + TAKE, double-click take,
+  ▶ take live, SOAK cams take, looks editor (browse layers; drags + ctrl+z / drag back ONLY in SOAK cams; 30 %
+  TAKE from the editor), click empty deck space (clear PRV), tab visits (Timeline/Visuals/Previs wheel zoom/Audio/
+  Devices/Settings, hover only), Audio ▸ DeckLink START (capture restart, at most every 40 min), Sources tabs + rows +
+  scroll, Inspector ▸ Look/Layer presets, hover, overlay play-out.
+- `tools/soak/soak-gui.js` — busy (15–50 min, action every 3–25 s) / show (30–90 min, take every 1–5 min) / quiet
+  (10–45 min) blocks; samples.csv (+ godot pid/RSS), events.jsonl, smaps.jsonl in the WO-1133 formats
+  (`soak-report.js` reads them); `bursts/<t>/` (smaps, status, INFO 1–6, caspar log tail, events tail, nvidia-smi,
+  screenshot, per-thread CPU over 10 s) whenever RSS is 2 GB above its 30-min low (then every further 2 GB); valve:
+  MemAvailable < 5 GB → capture + `caspar-systemd-control.sh restart` instead of a box-wide OOM.
+- Run: `systemd-run --user --unit=highascg-gui-soak flock -o /tmp/highascg-gui.lock node tools/soak/soak-gui.js
+  --until 2026-11-30T08:00 --out ~/.highascg/soak/gui-2026-11-26T19-42-00` (path also in
+  `~/.highascg/soak/CURRENT-GUI-SOAK`). Stop early: `systemctl --user stop highascg-gui-soak` (SIGTERM → puts the
+  starting PGM look back through the GUI).
+
+## What was VERIFIED
+
+- Each action run once on the box before the start: stage+TAKE SOAK cams, sources browse, ▶ take, double-click take,
+  clear PRV, inspector pages, editor (intro: browse + TAKE; SOAK cams: 2 drags, layer fills identical before/after:
+  x 0.25 / 0.01 / 0.49), tab visits Devices + Audio (START on DeckLink 3 → log `DeckLink 8K Pro [3|1080p5000]
+  Initialized` … `Destroyed.`). DENY regex checked against real labels (presets pass, Reset crop / Apply to eno1 /
+  Delete look refused).
+- 4-min smoke of the whole driver (scratch out dir, burst threshold 3 MB): 10 actions, 6 takes, 0 errors, 0 refusals,
+  burst folders complete. Caspar went 4.44 → 6.31 GB during those 4 minutes (cams look first taken, previews) — the
+  WO-1133 plateau was 6–7 GB; watch whether it settles.
+
+## Results
+
+(pending — filled in at the end of the run)
+
+## Cleanup at the end
+
+Relaunch the GUI without the listener (kill godot, then `run-client.sh --autostart` per keep-godot-gui-open), delete
+the SOAK cams look (or ask the owner), check PGM = TŁO BAZWE.
