@@ -73,6 +73,30 @@ Follow-up to WO-1133 (45 h API-driven soak, leak NOT reproduced; next suspect De
     Each path step is now clamped to the screen.
   - 9 × `"TAKE" is disabled`: staging the card already on PGM stages nothing. `cards()` now reads the card's meta label
     (`… · PGM`) and `stage()` skips that card; a disabled TAKE is logged as `stage (TAKE disabled)`, not an error.
+- **27.11 00:41 (5.0 h).** Since the restart: 61 actions / 37 takes, 0 errors, 3 `stage (TAKE disabled)`, 0 bursts /
+  valves / relaunches / owner pauses. Caspar RSS hourly band 21–23 h UTC (22:00–00:59 CET) = 6.20–6.80, 5.71–6.68, 5.82–6.74 GB (same
+  saw-tooth, no drift); Caspar pid 10563 unchanged; MemAvailable 53 GB. Five show blocks in a row (random, not a bug),
+  so no editor/DeckLink-START actions yet in this stretch.
+- **27.11 03:41 (8.0 h).** 207 actions / 101 takes since the restart, 0 errors / refusals / bursts / valves /
+  relaunches. A 48 + 16 min busy stretch ran the editor 8×, tab visits 11×, double-click / ▶ takes and one DeckLink
+  START (01:22 UTC, x=438): RSS 6.67 → 6.68 GB around it, threads/fds flat, no jump. Hourly Caspar RSS max creeps
+  6.68 → 6.74 → 6.88 → 6.90 → 6.99 GB (UTC 22–02 h), but anon is NOT drifting (hourly min 2.3–3.0 GB, the saw-tooth). The slow
+  growth since start is elsewhere: file-backed 1.58 → 1.80 GB, shmem 1.39 → 1.61 GB, Caspar GPU 1732 → 2054 MiB. They rise
+  in steps during busy stretches (21 h, 00–01 h UTC) and stay flat during show stretches. Only ~0.6 GB in 8 h, nowhere near
+  the multi-GB spike; watch whether shmem / GPU keep stepping up with editor use.
+- **27.11 06:41 (11.0 h).** 349 actions / 150 takes since the restart, 0 errors / refusals / bursts / valves /
+  relaunches; busy 31+21+29 min and quiet stretches, editor 17× (SOAK cams drags + undo), clear-PRV 2×; no DeckLink START
+  in this window (≥40 min spacing, p 0.35 per Audio visit). Caspar RSS hourly band UTC 03–05 h = 5.81–6.88, 5.88–6.73,
+  6.24–6.83 GB: the max stopped creeping. Steps continue but are small: shmem 1.61 → 1.69 GB, GPU 2054 → 2118 MiB, file
+  1.80 → 1.84 GB. Godot flat at 1.54 GB. The 10 `stage (TAKE disabled)` are all the named SOAK-cams stage while SOAK cams is
+  already on PGM (the on-PGM skip applies to unnamed picks only). Harmless, left as is. Screenshot 06:41: SOAK cams on
+  PGM with a live camera picture.
+- **27.11 09:41 (14.0 h).** 507 actions / 217 takes since the restart, 0 errors / refusals / bursts / valves /
+  relaunches; mostly busy (33+40+17 min). DeckLink START #2 at 06:19:30 UTC (x=526): RSS 6.07 → 6.10 GB, threads 273
+  flat. Hourly band UTC 06–08 h = 5.77–7.11, 5.95–7.04, 6.13–6.99 GB. The 7.11 GB high (06:58:57) was mid-editor on zegarek (5
+  layers, 400 threads), the same saw-tooth as all other highs: RSS tracks the number of live producer threads (249 idle
+  ↔ 400–519 while a multi-layer look is staged/edited) and falls back when they go. shmem / file / GPU flat this window
+  (1.69 GB / 1.84 GB / 2118 MiB): the step growth seen overnight has stalled.
 
 ## Cleanup at the end
 
