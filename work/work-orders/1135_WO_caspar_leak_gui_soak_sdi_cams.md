@@ -97,6 +97,19 @@ Follow-up to WO-1133 (45 h API-driven soak, leak NOT reproduced; next suspect De
   layers, 400 threads), the same saw-tooth as all other highs: RSS tracks the number of live producer threads (249 idle
   ↔ 400–519 while a multi-layer look is staged/edited) and falls back when they go. shmem / file / GPU flat this window
   (1.69 GB / 1.84 GB / 2118 MiB): the step growth seen overnight has stalled.
+- **27.11 12:41 (17.0 h).** 609 actions / 266 takes since the restart, 0 errors / refusals / bursts / valves /
+  relaunches; busy 48 + 28 min, show 43 + 81 min. No DeckLink START this window. Hourly band UTC 08–11 h = 6.04–6.99,
+  5.97–7.11, 6.13–7.09, 6.15–6.78 GB; shmem / file / GPU still flat (1.65 / 1.84 GB / 2118 MiB). Plateau holds.
+- **27.11 15:41 (20.0 h).** 801 actions / 340 takes since the restart, 0 errors / refusals / bursts / valves /
+  relaunches; busy-heavy window (31+22+44+49 min busy, 40 show, 10 quiet), editor 16×, tab visits 26×. DeckLink START #3 at
+  11:41:37 UTC: RSS 6.31 → 6.34 GB, threads 304 flat. Hourly band UTC 11–14 h = 6.02–7.04, 5.94–6.96, 5.95–7.15,
+  6.30–6.82 GB; shmem / file / GPU flat since ~05 h UTC (1.65 / 1.84 GB / 2118 MiB). Still no leak signature.
+- **27.11 18:41 (23.0 h).** 1039 actions / 423 takes since the restart, 0 errors / refusals / bursts / valves /
+  relaunches; busiest window yet (busy 49+46+43+17+25 min): editor 26×, tab visits 34×, ▶ 13×, double-click 15×, clear PRV 8×.
+  DeckLink START #4 (15:11:44 UTC): RSS 6.25 → 6.28 GB, threads 273 flat. #5 (16:37:06): 6.58 → 6.69 GB over 2 min with
+  threads flat at 408 (a 5-layer look staged a minute before). Hourly band UTC 14–17 h = 6.22–7.08, 6.05–7.08,
+  6.05–7.18, 6.03–6.92 GB; GPU 2118 → 2122 MiB, shmem / file flat. Screenshot caught a Previs visit mid-action (wheel zoom
+  is n up then n down).
 
 ## Cleanup at the end
 
