@@ -148,6 +148,12 @@ Follow-up to WO-1133 (45 h API-driven soak, leak NOT reproduced; next suspect De
   6.45–6.65, 6.09–7.12, 6.54–7.08 GB. One GPU step 2132 → 2156 MiB at 14:58 UTC (first since 08 UTC; shmem 1.69 → 1.71 GB).
   Screenshot: SOAK cams on PGM and its tile reads black. `INFO 4/5/6` = decklink, has_signal true, and ch2 has the three route
   producers, so the picture is the camera itself (evening, the warehouse is probably dark), not a dead input. 10 looks, no dialog.
+- **28.11 21:41 (50.0 h).** 2033 actions / 874 takes since the restart, 1 action error (19:17 UTC `no look card "SOAK cams"
+  on screen`, a single miss, the next actions found it), 0 refusals / bursts / valves / relaunches. No DeckLink START. Hourly
+  band UTC 17–20 h = 6.49–7.33, 6.23–7.25, 6.25–7.09, 6.38–7.14 GB. 7.33 GB is the run high (anon 3.72 GB, threads 439 = SOAK cams +
+  multi-layer looks). Watch: the 6-hour RSS floor (lowest sample with threads ≤ 250) was 5.72–5.95 GB for 48 h and is
+  6.23 GB so far in the 18 UTC block (anon floor 2.62 vs 2.27–2.45). GPU 2156 MiB / shmem 1.71 / file 1.90 GB flat. Screenshot:
+  reklamy on PGM, SOAK cams on PRV, 10 looks, no dialog.
 
 ## Cleanup at the end
 
