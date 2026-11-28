@@ -135,6 +135,10 @@ Follow-up to WO-1133 (45 h API-driven soak, leak NOT reproduced; next suspect De
   producer was destroyed 0.5 s later. Channel 4 was left empty for 1 h 25 min (Caspar threads 249 → 214, RSS floor 5.87 GB). It is
   a re-PLAY race, not memory: WO-1136. Fixed (PLAY retry), node restarted 09:46 CET, DeckLink 1 back with signal. Hourly band
   UTC 05–08 h = 5.85–6.93, 5.97–7.02, 5.97–6.60, 5.87–7.07 GB; GPU / shmem / file flat.
+- **28.11 12:41 (41.0 h).** 1752 actions / 743 takes since the restart, 0 errors / refusals / bursts / valves /
+  relaunches; busy 38 min, show 55 + 73 min, quiet 23 min. No DeckLink START since #8. Hourly band UTC 09–11 h = 5.99–7.16,
+  6.23–7.04, 6.01–7.10 GB (7.16 = run high since the restart, same saw-tooth, threads 304); GPU 2132 MiB / shmem 1.69 /
+  file 1.89 GB flat. Node RSS 378 MB after its 09:46 restart. Screenshot: Live tab, zegarek on PGM, 10 looks, no dialog.
 
 ## Cleanup at the end
 
