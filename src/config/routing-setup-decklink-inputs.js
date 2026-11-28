@@ -108,9 +108,10 @@ async function readForegroundProducer(self, channel, layer) {
  * @param {{ channel: number, layer: number, device: number }} target
  * @param {{ assumeReleased?: boolean }} [opts] `assumeReleased` when the caller has just STOPped
  *   and CLEARed the layer itself (src/audio/live-input-start.js does exactly that to release the
- *   card before re-acquiring it). The device is provably free at that point, so the INFO probes
- *   below would only cost a round-trip and add a command to a deliberate, asserted restart
- *   sequence. Skip them and go straight to the PLAY.
+ *   card before re-acquiring it). The INFO probes below would only cost a round-trip and add a
+ *   command to a deliberate, asserted restart sequence, so skip them and go straight to the PLAY.
+ *   NOT "provably free" though: Caspar acks STOP before the old producer releases the card, so
+ *   that PLAY can lose the race. The caller retries it (WO-1136).
  */
 async function tryPlayDecklinkInput(self, { channel, layer, device }, opts = {}) {
 	const probe = opts.assumeReleased !== true

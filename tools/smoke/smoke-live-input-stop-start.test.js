@@ -169,10 +169,37 @@ describe('input start: stop -> start round trip', () => {
 
 	it('a dead source reports a failure instead of a phantom success', async () => {
 		const ctx = fakeCtx({ failPlay: true })
-		const res = await startInputCapture(ctx, { kind: 'decklink', slot: 1 })
+		const res = await startInputCapture(ctx, { kind: 'decklink', slot: 1 }, { retryDelaysMs: [0, 0] })
 		assert.equal(res.ok, false)
+		assert.equal(ctx.sent.filter((c) => /^PLAY /.test(c)).length, 3, 'first PLAY + one per retry delay')
 		assert.equal(res.status, 502)
 		assert.match(String(res.reason), /powered off|not cabled|PLAY FAILED/i)
+	})
+
+	it('WO-1136: a PLAY that loses the race with the old producer teardown is retried', async () => {
+		// Caspar acks STOP before the old producer releases the card (~0.5 s later on the box), so the
+		// first re-PLAY can fail with 404 "Could not enable video input" (WO-1135 soak, 28.11 09:21).
+		const ctx = fakeCtx()
+		let plays = 0
+		const raw = ctx.amcp.raw
+		ctx.amcp.raw = async (cmd) => {
+			if (/^PLAY /.test(String(cmd)) && ++plays === 1) {
+				ctx.sent.push(String(cmd))
+				throw new Error('404 PLAY FAILED')
+			}
+			return raw(cmd)
+		}
+		const plan = resolveInputStartPlan(CONFIG, { kind: 'decklink', slot: 1 })
+		const cl = `${plan.channel}-${plan.layer}`
+		const res = await startInputCapture(ctx, { kind: 'decklink', slot: 1 }, { retryDelaysMs: [0, 0, 0] })
+		assert.equal(res.ok, true)
+		assert.deepEqual(ctx.sent, [`STOP ${cl}`, `MIXER ${cl} CLEAR`, `PLAY ${cl} DECKLINK 1`, `PLAY ${cl} DECKLINK 1`])
+	})
+
+	it('WO-1136: the default re-PLAY window outlasts the ~0.5 s producer teardown', () => {
+		const { DECKLINK_REACQUIRE_RETRY_MS } = require('../../src/audio/live-input-start')
+		const total = DECKLINK_REACQUIRE_RETRY_MS.reduce((a, b) => a + b, 0)
+		assert.ok(total >= 2000 && total <= 5000, `retry window ${total} ms`)
 	})
 
 	it('start without Caspar is a 503, not a silent no-op', async () => {

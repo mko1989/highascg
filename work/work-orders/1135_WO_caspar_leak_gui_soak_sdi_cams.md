@@ -130,6 +130,11 @@ Follow-up to WO-1133 (45 h API-driven soak, leak NOT reproduced; next suspect De
   02–05 h = 6.08–6.93, 5.98–7.09, 6.04–6.95, 5.85–6.93 GB; GPU 2140 MiB / shmem 1.67 / file 1.86 GB flat for 5 h.
   SOAK cams layer x positions have wandered (drag-back is approximate: x = 0.25 / 0.05 / 0.46, y unchanged −0.203), all
   still on the canvas. Harmless: the look is deleted at cleanup.
+- **28.11 09:41 (38.0 h).** 1636 actions / 687 takes since the restart, 0 errors / bursts / valves / relaunches.
+  **DeckLink START #8 (08:21:31 UTC, DeckLink 1) FAILED**: `Could not enable video input` → `404 PLAY FAILED`, and the old
+  producer was destroyed 0.5 s later. Channel 4 was left empty for 1 h 25 min (Caspar threads 249 → 214, RSS floor 5.87 GB). It is
+  a re-PLAY race, not memory: WO-1136. Fixed (PLAY retry), node restarted 09:46 CET, DeckLink 1 back with signal. Hourly band
+  UTC 05–08 h = 5.85–6.93, 5.97–7.02, 5.97–6.60, 5.87–7.07 GB; GPU / shmem / file flat.
 
 ## Cleanup at the end
 

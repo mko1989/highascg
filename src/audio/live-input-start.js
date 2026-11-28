@@ -112,8 +112,9 @@ function recordLiveAudioSlotStart(ctx, slot, res) {
  * Start (or restart) one input's capture producer on its own dedicated channel.
  * @param {object} ctx
  * @param {{ kind?: string, slot?: number | string }} req
+ * @param {{ retryDelaysMs?: number[] }} [opts] waits between DeckLink re-PLAY attempts (tests pass zeros)
  */
-async function startInputCapture(ctx, req) {
+async function startInputCapture(ctx, req, opts = {}) {
 	const plan = resolveInputStartPlan(ctx?.config, req)
 	if (!plan.ok) return { ...plan, status: inputStartFailureStatus(plan.reason) }
 	if (!ctx?.amcp) return { ok: false, reason: 'amcp_disconnected', status: 503 }
@@ -138,18 +139,27 @@ async function startInputCapture(ctx, req) {
 	} catch (_) {
 		/* ditto */
 	}
-	// The STOP + CLEAR above already released the card, so skip WO-316's already-open probes:
-	// this path is a deliberate re-acquire, not the retry loop guarding against a double-open.
-	const res = await tryPlayDecklinkInput(
-		ctx,
-		{ channel: plan.channel, layer: plan.layer, device: plan.device },
-		{ assumeReleased: true },
-	)
+	// This is a deliberate re-acquire, not the retry loop guarding against a double-open, so WO-316's
+	// already-open probes are skipped. But Caspar answers STOP before the old producer has released the
+	// card: the producer is torn down asynchronously ~0.5 s later. A PLAY that lands first gets
+	// `404 PLAY FAILED` ("Could not enable video input") and the input stays dead (WO-1136, seen in the
+	// WO-1135 soak 28.11 09:21). Retry the PLAY a few times over ~3 s before reporting failure.
+	const delays = Array.isArray(opts.retryDelaysMs) ? opts.retryDelaysMs : DECKLINK_REACQUIRE_RETRY_MS
+	const target = { channel: plan.channel, layer: plan.layer, device: plan.device }
+	let res = await tryPlayDecklinkInput(ctx, target, { assumeReleased: true })
+	for (const ms of delays) {
+		if (res.ok) break
+		await new Promise((r) => setTimeout(r, ms))
+		res = await tryPlayDecklinkInput(ctx, target, { assumeReleased: true })
+	}
 	if (!res.ok) {
 		return { ok: false, reason: res.entry?.message || 'play_failed', status: 502, ...planShape(plan) }
 	}
 	return { ok: true, ...planShape(plan), status: 200 }
 }
+
+/** Waits before each DeckLink re-PLAY after a failed first attempt (the old producer lets go ~0.5 s after STOP). */
+const DECKLINK_REACQUIRE_RETRY_MS = [250, 500, 1000, 1500]
 
 /** @param {object} plan */
 function planShape(plan) {
@@ -163,4 +173,5 @@ module.exports = {
 	resolveInputStartPlan,
 	inputStartFailureStatus,
 	startInputCapture,
+	DECKLINK_REACQUIRE_RETRY_MS,
 }

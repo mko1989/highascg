@@ -1,6 +1,6 @@
 # Work-order index (generated — `node tools/wo/build-index.js`, do not edit)
 
-1035 live WOs (34 open, 165 in progress, 836 done) and 51 deprecated. Line: `- <WO> <STATUS> [<area>+<other areas>] <title> → <file>`; paths are
+1036 live WOs (34 open, 166 in progress, 836 done) and 51 deprecated. Line: `- <WO> <STATUS> [<area>+<other areas>] <title> → <file>`; paths are
 relative to `work/work-orders/`. Search it instead of the WO files: `rg -i "<keyword>" work/work-orders/INDEX.md`;
 not done: `rg " (OPEN|IN PROGRESS) " work/work-orders/INDEX.md`; one area: `rg "\[audio" …`. Then open the file.
 Deprecated WOs live in `deprecated/` and are NOT a source of truth — follow the successor named in their status.
@@ -300,7 +300,7 @@ Deprecated WOs live in `deprecated/` and are NOT a source of truth — follow th
 - 1071 DONE [audio] Live audio input dead after the USB interface re-enumerated; could not be resta… → 1071_WO_live_audio_input_follows_usb_card.md
 - 1092 DONE [audio+engine,godot-client] LTC out: on time at the card, real settings, LTC on its own channel (pair) of a… → 1092_WO_ltc_out_settings_and_channel_pair.md
 
-## video-io — DeckLink, NDI, v4l2, virtual camera, recording (36)
+## video-io — DeckLink, NDI, v4l2, virtual camera, recording (37)
 
 - 27 IN PROGRESS [video-io] Streaming Channel and UI Tab → 27_WO_STREAMING_CHANNEL.md
 - 28 DONE [video-io] DeckLink input / output routing → 28_WO_DECKLINK_INPUT_OUTPUT_ROUTING.md
@@ -338,6 +338,7 @@ Deprecated WOs live in `deprecated/` and are NOT a source of truth — follow th
 - 1030 OPEN [video-io+engine,caspar-build,mapping] An 8K tiled output runs at 19 fps on highascg5867: idle channels read back full… → 1030_WO_8k_tiled_output_runs_at_19fps_idle_channels_cost.md
 - 1062 DONE [video-io] PixelHue layer read ignores the layer's mask → 1062_WO_pixelhue_read_counts_mask.md
 - 1063 DONE [video-io+engine] Look layers made from PixelHue layers follow the switcher live while on PGM → 1063_WO_pixelhue_layers_follow_on_pgm.md
+- 1136 IN PROGRESS [video-io+audio,amcp] DeckLink input START can leave the input dead: re-PLAY races the old producer's… → 1136_WO_decklink_restart_play_race.md
 
 ## mapping — Pixel map, screens, multiview, destinations (48)
 
