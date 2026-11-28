@@ -139,6 +139,10 @@ Follow-up to WO-1133 (45 h API-driven soak, leak NOT reproduced; next suspect De
   relaunches; busy 38 min, show 55 + 73 min, quiet 23 min. No DeckLink START since #8. Hourly band UTC 09–11 h = 5.99–7.16,
   6.23–7.04, 6.01–7.10 GB (7.16 = run high since the restart, same saw-tooth, threads 304); GPU 2132 MiB / shmem 1.69 /
   file 1.89 GB flat. Node RSS 378 MB after its 09:46 restart. Screenshot: Live tab, zegarek on PGM, 10 looks, no dialog.
+- **28.11 15:41 (44.0 h).** 1840 actions / 790 takes since the restart, 0 errors / refusals / bursts / valves /
+  relaunches; show 65 + 52 min, busy 38 min. Still no DeckLink START since #8 (so the WO-1136 retry has not yet been seen on the
+  soak path). Hourly band UTC 12–14 h = 6.06–6.85, 6.04–6.55, 5.95–6.87 GB; GPU 2132 MiB / shmem 1.69–1.70 / file 1.89 GB
+  flat; node RSS 381 MB. Screenshot: Live tab, kurtyna on PGM, DeckLink 1–3 thumbnails live, 10 looks, no dialog.
 
 ## Cleanup at the end
 
