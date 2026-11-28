@@ -110,6 +110,26 @@ Follow-up to WO-1133 (45 h API-driven soak, leak NOT reproduced; next suspect De
   threads flat at 408 (a 5-layer look staged a minute before). Hourly band UTC 14–17 h = 6.22–7.08, 6.05–7.08,
   6.05–7.18, 6.03–6.92 GB; GPU 2118 → 2122 MiB, shmem / file flat. Screenshot caught a Previs visit mid-action (wheel zoom
   is n up then n down).
+- **27.11 21:41 (26.0 h).** 1122 actions / 460 takes since the restart, 0 errors / refusals / bursts / valves /
+  relaunches; three show blocks (50+88+75 min). Hourly band UTC 17–20 h = 5.98–6.92, 5.96–7.08, 6.20–7.07, 6.37–7.07 GB
+  (higher floor = multi-layer looks such as reklamy held on PGM during show blocks; threads ≥ 304); GPU / shmem / file
+  flat. Live tab back after the Previs visit; reklamy on PGM.
+- **28.11 00:41 (29.0 h).** 1240 actions / 522 takes since the restart, 0 errors / refusals / bursts / valves /
+  relaunches; busy 35 + 47 min, show 39 + 31 min; no DeckLink START. Hourly band UTC 20–23 h = 6.25–7.07, 6.26–7.23,
+  5.98–6.96, 5.90–6.94 GB. The 7.23 GB high is in the same saw-tooth (anon 3.74 GB; floor back to 5.90 within 2 h). GPU / shmem /
+  file flat for 19 h.
+- **28.11 03:41 (32.0 h).** 1381 actions / 587 takes since the restart, 0 errors / refusals / bursts / valves /
+  relaunches. DeckLink START #6 (23:57:41 UTC, x=350: the third port, so each port has now been restarted at least once):
+  RSS 6.30 → 6.24 → 6.29 GB, shmem 1.696 → 1.661 GB, threads 305 → 304. No effect. Hourly band UTC 23–02 h = 5.90–6.94,
+  5.98–6.86, 5.98–7.01, 6.08–6.93 GB. Caspar GPU step log over the whole run: 1864 → 2140 MiB in 12 steps
+  (+276 MiB / 30 h). Most came in the first 9 h (to 2118 by 05:06 UTC 27.11), then +4, +10, +8 MiB. shmem floor follows it
+  (1.478 → 1.665 GB). Steps land in both show and busy blocks, not on DeckLink STARTs. It looks like a texture / host-buffer
+  pool filling to peak concurrency and levelling off, not the multi-GB spike.
+- **28.11 06:41 (35.0 h).** 1535 actions / 647 takes since the restart, 0 errors / refusals / bursts / valves /
+  relaunches; mostly busy (19+42+26+27 min), quiet 10 + 44. DeckLink START #7 at 03:58:44 UTC (x=438). Hourly band UTC
+  02–05 h = 6.08–6.93, 5.98–7.09, 6.04–6.95, 5.85–6.93 GB; GPU 2140 MiB / shmem 1.67 / file 1.86 GB flat for 5 h.
+  SOAK cams layer x positions have wandered (drag-back is approximate: x = 0.25 / 0.05 / 0.46, y unchanged −0.203), all
+  still on the canvas. Harmless: the look is deleted at cleanup.
 
 ## Cleanup at the end
 
