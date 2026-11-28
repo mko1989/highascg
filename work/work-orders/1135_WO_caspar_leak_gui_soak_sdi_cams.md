@@ -154,6 +154,13 @@ Follow-up to WO-1133 (45 h API-driven soak, leak NOT reproduced; next suspect De
   multi-layer looks). Watch: the 6-hour RSS floor (lowest sample with threads ≤ 250) was 5.72–5.95 GB for 48 h and is
   6.23 GB so far in the 18 UTC block (anon floor 2.62 vs 2.27–2.45). GPU 2156 MiB / shmem 1.71 / file 1.90 GB flat. Screenshot:
   reklamy on PGM, SOAK cams on PRV, 10 looks, no dialog.
+- **29.11 00:41 (53.0 h).** 2163 actions / 921 takes since the restart, 0 new errors (total 1), 0 refusals / bursts / valves /
+  relaunches; busy 21 + 49, show 85, quiet 36 min. No DeckLink START. Hourly band UTC 21–23 h = 6.13–7.19, 6.33–7.18,
+  6.37–7.16 GB. Floor trend (2-hour minimum with threads ≤ 250, UTC 28.11): 04 h 5.85, 08 h 5.83, 12 h 6.04, 16 h 6.10, 18 h 6.23,
+  20 h 6.13, 22 h 6.33 GB. It is anon (2.27 → 2.67 GB); shmem 1.68 → 1.73 and file 1.87 → 1.92 GB barely move. That is about
+  +0.5 GB in 14 h, not monotonic, against a flat 5.72–5.95 for the first 36 h. A slow anon creep (or the look mix), nowhere
+  near the multi-GB spike (MemAvailable 53 GB). To compare in the final report. GPU 2156 MiB flat. Screenshot: SOAK cams on
+  PGM, TŁO BAZWE on PRV, 10 looks, no dialog.
 
 ## Cleanup at the end
 
