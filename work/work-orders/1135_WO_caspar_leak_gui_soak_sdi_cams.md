@@ -143,6 +143,11 @@ Follow-up to WO-1133 (45 h API-driven soak, leak NOT reproduced; next suspect De
   relaunches; show 65 + 52 min, busy 38 min. Still no DeckLink START since #8 (so the WO-1136 retry has not yet been seen on the
   soak path). Hourly band UTC 12–14 h = 6.06–6.85, 6.04–6.55, 5.95–6.87 GB; GPU 2132 MiB / shmem 1.69–1.70 / file 1.89 GB
   flat; node RSS 381 MB. Screenshot: Live tab, kurtyna on PGM, DeckLink 1–3 thumbnails live, 10 looks, no dialog.
+- **28.11 18:41 (47.0 h).** 1930 actions / 829 takes since the restart, 0 errors / refusals / bursts / valves /
+  relaunches; busy 15 + 29, quiet 29 + 34, show 35 + 35 min. No DeckLink START. Hourly band UTC 14–17 h = 5.95–6.87,
+  6.45–6.65, 6.09–7.12, 6.54–7.08 GB. One GPU step 2132 → 2156 MiB at 14:58 UTC (first since 08 UTC; shmem 1.69 → 1.71 GB).
+  Screenshot: SOAK cams on PGM and its tile reads black. `INFO 4/5/6` = decklink, has_signal true, and ch2 has the three route
+  producers, so the picture is the camera itself (evening, the warehouse is probably dark), not a dead input. 10 looks, no dialog.
 
 ## Cleanup at the end
 
