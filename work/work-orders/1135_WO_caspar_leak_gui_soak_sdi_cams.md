@@ -184,6 +184,11 @@ Follow-up to WO-1133 (45 h API-driven soak, leak NOT reproduced; next suspect De
   to 6.2 GB. GPU 2166 MiB / shmem 1.74 / file 1.93 GB flat. Node RSS 421 MB (385 at 09:41). Screenshot: intro on PGM,
   SOAK cams on PRV. In daylight the camera picture is clear, which confirms the black tiles of 28.11 evening were the dark
   room. 10 looks, no dialog.
+- **29.11 15:41 (68.0 h).** 2675 actions / 1140 takes since the restart (44 in 3 h: two long show blocks of 84 + 87 min,
+  quiet 33 min), 0 new errors (total 1), 0 refusals / bursts / valves / relaunches. No DeckLink START. Hourly band UTC 11–14 h =
+  6.24–7.44, 6.35–7.29, 6.50–7.45, 6.57–7.10 GB. Peaks 7.44 / 7.45 are new run highs by 0.03 GB. The hourly floor is rising again (anon
+  min 2.53 → 2.90 GB) through the long show blocks, like 28.11 18–23 h, which fell back to 6.07 within 3 h. GPU
+  2166 MiB / shmem 1.74 / file 1.93 GB flat. Screenshot: kurtyna on PGM, SOAK cams on PRV, 10 looks, no dialog.
 
 ## Cleanup at the end
 
