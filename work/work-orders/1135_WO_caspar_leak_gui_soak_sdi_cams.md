@@ -204,6 +204,11 @@ Follow-up to WO-1133 (45 h API-driven soak, leak NOT reproduced; next suspect De
   on PGM), then 18–20 h = 2.49 / 2.50 / 2.50 GB (mappings 580 → 553). RSS floor 6.18–6.23 GB. Look-mix noise for the second
   time, not a creep. GPU 2166 MiB / shmem 1.74 / file 1.93 GB flat. Screenshot: reklamy on PGM, PRV cleared, 10 looks,
   no dialog.
+- **30.11 00:41 (77.0 h).** 2956 actions / 1279 takes since the restart, 0 new errors (total 1), 0 refusals / bursts /
+  valves / relaunches; busy 25 + 28, quiet 28, show 67 + 63 min. DeckLink START #13 at 21:08:12 UTC (DeckLink 3): `Initialized`
+  23 ms after the PLAY, old `Destroyed` 0.47 s later, so the first PLAY won (7 clean since the fix). Hourly band UTC 20–23 h =
+  6.23–7.43, 6.27–7.15, 6.27–7.23, 6.24–7.07 GB; anon minimum 2.56–2.60 GB. GPU 2166 MiB / shmem 1.74 / file 1.93 GB flat.
+  Screenshot: SOAK cams on PGM (dark room again), PGRP27 on PRV, 10 looks, no dialog.
 
 ## Cleanup at the end
 
