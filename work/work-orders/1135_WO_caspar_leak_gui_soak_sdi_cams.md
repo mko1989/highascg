@@ -189,6 +189,14 @@ Follow-up to WO-1133 (45 h API-driven soak, leak NOT reproduced; next suspect De
   6.24–7.44, 6.35–7.29, 6.50–7.45, 6.57–7.10 GB. Peaks 7.44 / 7.45 are new run highs by 0.03 GB. The hourly floor is rising again (anon
   min 2.53 → 2.90 GB) through the long show blocks, like 28.11 18–23 h, which fell back to 6.07 within 3 h. GPU
   2166 MiB / shmem 1.74 / file 1.93 GB flat. Screenshot: kurtyna on PGM, SOAK cams on PRV, 10 looks, no dialog.
+- **29.11 18:41 (71.0 h).** 2752 actions / 1186 takes since the restart, 0 new errors (total 1), 0 refusals / bursts /
+  valves / relaunches; show 89, busy 24, quiet 35 min. No DeckLink START. Hourly band UTC 14–17 h = 6.57–7.56, 6.55–7.39,
+  6.45–7.42, 6.86–7.47 GB. 7.56 GB is the run high (threads 479); 17 h is a quiet block on intro with anon at least 3.19 GB.
+  smaps.jsonl, lowest snapshot per 6 h: `[anon]` 2.25 / 2.37 / 2.39 / 2.44 / 2.34 / 2.40 / 2.21 / 2.30 / 2.53 / 2.35 / 2.38 /
+  **2.79** GB (anon mappings 519 → 553). `[heap]` 31 → 34 MB, `/dev/nvidia*` 1.38 → 1.65 GB (the GPU pool steps), highascg
+  shm / CEF / .so flat. So the only mover is anonymous mappings (`[anon]`: malloc arenas, thread stacks). It went 2.53 → 2.35 once before; whether 2.79 comes back
+  down decides "slow anon creep" vs "look-mix noise" in the final report. Screenshot: intro on PGM, SOAK cams on PRV, 10 looks,
+  no dialog.
 
 ## Cleanup at the end
 
