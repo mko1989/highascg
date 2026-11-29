@@ -197,6 +197,13 @@ Follow-up to WO-1133 (45 h API-driven soak, leak NOT reproduced; next suspect De
   shm / CEF / .so flat. So the only mover is anonymous mappings (`[anon]`: malloc arenas, thread stacks). It went 2.53 → 2.35 once before; whether 2.79 comes back
   down decides "slow anon creep" vs "look-mix noise" in the final report. Screenshot: intro on PGM, SOAK cams on PRV, 10 looks,
   no dialog.
+- **29.11 21:41 (74.0 h).** 2839 actions / 1221 takes since the restart, 0 new errors (total 1), 0 refusals / bursts /
+  valves / relaunches; busy 43, quiet 36 + 12 + 36 + 28, show 36 min. DeckLink START #12 at 18:16:28 UTC (DeckLink 1):
+  `Initialized` 17 ms after the PLAY, old `Destroyed` 0.47 s later. The first PLAY won (6 clean since the fix). **The anon rise
+  came back down:** hourly smaps `[anon]` minimum UTC 12–17 h = 2.79 / 2.87 / 2.91 / 2.87 / 3.01 / 2.85 GB (kurtyna / SOAK cams
+  on PGM), then 18–20 h = 2.49 / 2.50 / 2.50 GB (mappings 580 → 553). RSS floor 6.18–6.23 GB. Look-mix noise for the second
+  time, not a creep. GPU 2166 MiB / shmem 1.74 / file 1.93 GB flat. Screenshot: reklamy on PGM, PRV cleared, 10 looks,
+  no dialog.
 
 ## Cleanup at the end
 
