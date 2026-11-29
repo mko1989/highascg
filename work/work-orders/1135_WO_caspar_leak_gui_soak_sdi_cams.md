@@ -167,6 +167,10 @@ Follow-up to WO-1133 (45 h API-driven soak, leak NOT reproduced; next suspect De
   still waiting for a lost race). Hourly band UTC 00–02 h = 6.08–7.09, 6.07–6.72, 6.14–7.05 GB. The floor came back down
   (6.48 at 23 h → 6.07 at 01 h, anon 2.41 GB), so the 53 h "creep" is not monotonic. Look-mix noise so far. GPU 2156 MiB /
   shmem 1.73 / file 1.92 GB flat. Screenshot: Cosy on PGM (COS_1 clip), TŁO BAZWE on PRV, 10 looks, no dialog.
+- **29.11 06:41 (59.0 h).** 2374 actions / 1021 takes since the restart, 0 new errors (total 1), 0 refusals / bursts /
+  valves / relaunches; show 86 + 38 min, busy 27 min. No DeckLink START. Hourly band UTC 02–05 h = 6.14–7.15, 6.14–7.21,
+  6.28–7.21, 6.27–7.11 GB; floor 6.1–6.3 GB, the same band as the last 12 h. GPU 2156 MiB / shmem 1.73 / file 1.92 GB flat
+  for 15 h. Screenshot: qr on PGM, SOAK cams on PRV (dark room, faint camera picture), 10 looks, no dialog.
 
 ## Cleanup at the end
 
