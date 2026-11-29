@@ -161,6 +161,12 @@ Follow-up to WO-1133 (45 h API-driven soak, leak NOT reproduced; next suspect De
   +0.5 GB in 14 h, not monotonic, against a flat 5.72–5.95 for the first 36 h. A slow anon creep (or the look mix), nowhere
   near the multi-GB spike (MemAvailable 53 GB). To compare in the final report. GPU 2156 MiB flat. Screenshot: SOAK cams on
   PGM, TŁO BAZWE on PRV, 10 looks, no dialog.
+- **29.11 03:41 (56.0 h).** 2251 actions / 961 takes since the restart, 0 new errors (total 1), 0 refusals / bursts / valves /
+  relaunches. DeckLink START #9 at 00:12:43 UTC (x=526, DeckLink 3): `STOP 6-3` / `CLEAR` / `PLAY 6-3 DECKLINK 3` → new
+  producer `Initialized` .795, `202 PLAY OK`, old one `Destroyed` 0.47 s later. The first PLAY won, so no retry was needed (WO-1136
+  still waiting for a lost race). Hourly band UTC 00–02 h = 6.08–7.09, 6.07–6.72, 6.14–7.05 GB. The floor came back down
+  (6.48 at 23 h → 6.07 at 01 h, anon 2.41 GB), so the 53 h "creep" is not monotonic. Look-mix noise so far. GPU 2156 MiB /
+  shmem 1.73 / file 1.92 GB flat. Screenshot: Cosy on PGM (COS_1 clip), TŁO BAZWE on PRV, 10 looks, no dialog.
 
 ## Cleanup at the end
 
