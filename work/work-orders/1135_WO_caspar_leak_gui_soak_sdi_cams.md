@@ -177,6 +177,13 @@ Follow-up to WO-1133 (45 h API-driven soak, leak NOT reproduced; next suspect De
   Hourly band UTC 05–08 h = 6.13–7.11, 6.02–7.20, 6.21–7.32, 6.60–6.66 GB. 08 h is a quiet block holding zegarek (threads
   304, anon 2.93 GB). One GPU step 2156 → 2166 MiB (07 h). Screenshot: zegarek on PGM, PRV cleared, 10 looks, a source
   tooltip from the soak hover, no dialog.
+- **29.11 12:41 (65.0 h).** 2631 actions / 1120 takes since the restart, 0 new errors (total 1), 0 refusals / bursts /
+  valves / relaunches; quiet 32 + 37 + 33, show 46, busy 34 min. DeckLink START #11 at 10:41:05 UTC (DeckLink 3): `Initialized`
+  24 ms after the PLAY, old `Destroyed` 0.46 s later. The first PLAY won (4 clean STARTs in a row since the fix). Hourly band
+  UTC 08–11 h = 6.54–6.66, 6.41–7.42, 6.19–7.18, 6.24–7.02 GB. 7.42 GB is the new run high, during a show block; the floor is back
+  to 6.2 GB. GPU 2166 MiB / shmem 1.74 / file 1.93 GB flat. Node RSS 421 MB (385 at 09:41). Screenshot: intro on PGM,
+  SOAK cams on PRV. In daylight the camera picture is clear, which confirms the black tiles of 28.11 evening were the dark
+  room. 10 looks, no dialog.
 
 ## Cleanup at the end
 
