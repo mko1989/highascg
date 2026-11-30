@@ -209,6 +209,11 @@ Follow-up to WO-1133 (45 h API-driven soak, leak NOT reproduced; next suspect De
   23 ms after the PLAY, old `Destroyed` 0.47 s later, so the first PLAY won (7 clean since the fix). Hourly band UTC 20–23 h =
   6.23–7.43, 6.27–7.15, 6.27–7.23, 6.24–7.07 GB; anon minimum 2.56–2.60 GB. GPU 2166 MiB / shmem 1.74 / file 1.93 GB flat.
   Screenshot: SOAK cams on PGM (dark room again), PGRP27 on PRV, 10 looks, no dialog.
+- **30.11 03:41 (80.0 h).** 3111 actions / 1364 takes since the restart, 0 new errors (total 1), 0 refusals / bursts /
+  valves / relaunches. DeckLink START #14 (01:03:14 UTC, DeckLink 2) **lost the race and recovered**: `Could not enable video
+  input` → 404, retry +250 ms → `Initialized` / `202 PLAY OK`. No soak error; `INFO 5` has_signal true. WO-1136 is now DONE.
+  START #15 (02:01:27 UTC, DeckLink 1) was clean. Hourly band UTC 00–02 h = 6.22–7.33, 6.23–7.35, 6.30–7.27 GB; anon minimum
+  2.55–2.63 GB. GPU 2166 MiB / shmem 1.74 / file 1.93 GB flat. Screenshot: SOAK cams on PGM, zegarek on PRV, 10 looks, no dialog.
 
 ## Cleanup at the end
 

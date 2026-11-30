@@ -1,6 +1,6 @@
 # WO-1136 — DeckLink input START can leave the input dead: re-PLAY races the old producer's teardown
 **Area:** video-io, audio, amcp
-**Status: IN PROGRESS (fix deployed 28.11; waiting for the next soak DeckLink START to confirm on the box)**
+**Status: DONE (30.11: the race recurred in the soak and the retry recovered it)**
 
 Found by the WO-1135 GUI soak (no owner report). The Audio tab's **START** on a DeckLink input
 (`POST /api/audio/inputs/start`, "Start / restart this input's capture") can leave that input with an empty
@@ -54,5 +54,16 @@ immediately after STOP while the card is still held. Only the PLAY itself tells 
   `4-1 DECKLINK 1` (09:46:09 `Initialized`), then `POST /api/audio/inputs/start {kind:decklink, slot:1}` through the new
   code returned `ok:true` (09:46:13, first PLAY won this time). `INFO 4` layer 1 = `producer decklink, path 1,
   has_signal true`. The WO-1135 soak kept running across the node restart.
-- Still to see: a soak START that loses the first PLAY and recovers on a retry (Caspar log `Could not enable video input`
-  followed by `Initialized` within ~3 s, and no `PLAY FAILED` reply on the final attempt).
+- **Recovered on the box, 30.11.** WO-1135 soak START #14 (DeckLink 2, x=438), `~/highascg/log/caspar_2026-11-30.log`:
+  ```
+  02:03:14.231 Received STOP 5-2 / PLAY 5-2 DECKLINK 2
+  02:03:14.239 [error] DeckLink 8K Pro [2|1080p5000] Could not enable video input.
+  02:03:14.259 404 PLAY FAILED
+  02:03:14.510 Received PLAY 5-2 DECKLINK 2        ← first retry (+250 ms)
+  02:03:14.518 DeckLink 8K Pro [2|1080p5000] Initialized
+  02:03:14.519 202 PLAY OK
+  02:03:14.726 DeckLink 8K Pro [2|1080p5000] Destroyed.   ← the old producer
+  ```
+  The soak logged no action error. Afterwards `INFO 5` = decklink, path 2, has_signal true. Before the fix this exact sequence
+  left DeckLink 1 dead for 85 min (28.11). Since the fix the soak ran 9 STARTs on all three ports: 8 won the first PLAY,
+  and 1 lost it and recovered on the first retry.
