@@ -214,6 +214,10 @@ Follow-up to WO-1133 (45 h API-driven soak, leak NOT reproduced; next suspect De
   input` → 404, retry +250 ms → `Initialized` / `202 PLAY OK`. No soak error; `INFO 5` has_signal true. WO-1136 is now DONE.
   START #15 (02:01:27 UTC, DeckLink 1) was clean. Hourly band UTC 00–02 h = 6.22–7.33, 6.23–7.35, 6.30–7.27 GB; anon minimum
   2.55–2.63 GB. GPU 2166 MiB / shmem 1.74 / file 1.93 GB flat. Screenshot: SOAK cams on PGM, zegarek on PRV, 10 looks, no dialog.
+- **30.11 06:41 (83.0 h).** 3232 actions / 1418 takes since the restart, 0 new errors (total 1), 0 refusals / bursts /
+  valves / relaunches; show 41 + 85 + 69, busy 48 min. No DeckLink START. Hourly band UTC 02–05 h = 6.30–7.31, 6.51–7.50,
+  6.32–7.29, 6.26–7.32 GB (the 03 h floor is in an 85-min show block; back to 6.26 by 05 h). GPU 2166 MiB flat; shmem 1.77 / file 1.97 GB.
+  Screenshot: SOAK cams on PGM, zegarek on PRV, 10 looks, no dialog.
 
 ## Cleanup at the end
 
