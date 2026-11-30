@@ -26,6 +26,8 @@ function normalizeCasparMediaPath(id) {
 		.normalize('NFC')
 	if (/^route:/i.test(s)) return s
 	if (/^shm:\/\//i.test(s)) return s // WO-744: keep the "//" (collapsing it turned shm://vj into SHM:/VJ)
+	const ring = /^shm:\/([A-Za-z0-9_-]+)$/i.exec(s) // WO-1139: a value an older save collapsed to shm:/<name>
+	if (ring) return `shm://${ring[1]}`
 	return s.replace(/\/+/g, '/').replace(/^\/+/, '')
 }
 

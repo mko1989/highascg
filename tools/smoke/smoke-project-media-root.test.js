@@ -14,6 +14,7 @@ const {
 	ensureProjectMediaDir,
 	normalizeMediaIdForProject,
 	expandMediaIdToMediaRoot,
+	normalizeProjectMediaRefs,
 	buildProjectMediaManifest,
 	isProjectScopedMediaEnabled,
 } = require('../../src/media/project-media-root')
@@ -71,6 +72,21 @@ describe('project-scoped media root', () => {
 			expandMediaIdToMediaRoot('open.mxf', slug, { projectScopedMedia: { location: 'bridge' } }),
 			'bridge/projects/evening_news/open.mxf',
 		)
+	})
+
+	it('WO-1139: shm ring layers keep shm://<name> on save; a collapsed shm:/<name> is healed', () => {
+		const layer = (value) => ({ layerNumber: 10, source: { type: 'shm', value, routeType: 'shm' } })
+		const project = {
+			name: 'Evening News',
+			scenes: { scenes: [{ id: 'a', layers: [layer('shm://visuals'), layer('shm:/visuals-L2'), layer('projects/evening_news/open.mxf')] }] },
+		}
+		const out = normalizeProjectMediaRefs(project, cfg, persistence)
+		assert.deepEqual(
+			out.scenes.scenes[0].layers.map((l) => l.source.value),
+			['shm://visuals', 'shm://visuals-L2', 'open.mxf'],
+			'rings keep their "//" (was shm:/visuals → SHM:/VISUALS 404 on take); media still project-relative',
+		)
+		assert.equal(expandMediaIdToMediaRoot('shm://visuals', slug), 'shm://visuals')
 	})
 
 	it('resolveMediaFileOnDisk finds project-relative clip', () => {

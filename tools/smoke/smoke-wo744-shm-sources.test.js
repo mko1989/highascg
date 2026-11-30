@@ -75,6 +75,9 @@ describe('WO-744 shm sources', () => {
 		const dispatch = fs.readFileSync(path.join(__dirname, '../../src/api/router-dispatch.js'), 'utf8')
 		assert.match(dispatch, /const shm = shmSources\.handle\(method, p, ctx\)/, 'the route is dispatched')
 		const fill = fs.readFileSync(path.join(__dirname, '../../src/engine/scene-native-fill.js'), 'utf8')
-		assert.match(fill, /if \(\/\^shm:\\\/\\\/\/i\.test\(String\(clipValue\)\.trim\(\)\)\) return null/, 'no CINF for a ring (it went out as CINF SHM:/NAME)')
+		// WO-1139: shm:/ too — a value an older save collapsed is still a ring
+		assert.match(fill, /if \(\/\^shm:\\\/\/i\.test\(String\(clipValue\)\.trim\(\)\)\) return null/, 'no CINF for a ring (it went out as CINF SHM:/NAME)')
+		assert.equal(resolveClipForAmcpLoad('shm:/vj', {}), 'shm://vj', 'WO-1139: a collapsed shm:/vj plays as the ring, not the file SHM:/VJ')
+		assert.equal(ser('LOADBG', resolveClipForAmcpLoad('shm:/vj-L2', {})), 'LOADBG 1-20 SHM NAME vj-L2')
 	})
 })

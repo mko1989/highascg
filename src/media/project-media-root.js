@@ -159,6 +159,7 @@ function normalizeMediaIdForProject(storedId, slug, config) {
  * @returns {string}
  */
 function expandMediaIdToMediaRoot(storedId, slug, config) {
+	if (/^shm:/i.test(String(storedId || '').trim())) return String(storedId).trim() // WO-1139: a ring, not a path
 	const id = normalizeMediaIdKey(storedId).trim()
 	if (!id || !slug) return id
 	if (/^(https?|rtsp|rtmp|srt|udp|ndi|alsa|decklink|route):/i.test(id)) return id
@@ -215,7 +216,11 @@ function normalizeSourceRef(source, slug, config) {
 	const t = String(source.type || 'media').toLowerCase()
 	if (t === 'template' || t === 'html' || t === 'timeline' || t === 'effect' || t === 'live' || t === 'empty') return // WO-768
 	const value = String(source.value || '').trim()
-	if (!value || /^(https?|rtsp|rtmp|srt|udp|ndi|alsa|decklink|route):/i.test(value)) return
+	// WO-1139: a shm ring is not a media path. Collapsing its "//" stored shm://visuals as shm:/visuals, which then played
+	// as the media file SHM:/VISUALS (404). A value already stored collapsed gets its "//" back here.
+	const ring = /^shm:\/+([A-Za-z0-9_-]+)$/i.exec(value)
+	if (ring) source.value = `shm://${ring[1]}`
+	if (ring || !value || /^(https?|rtsp|rtmp|srt|udp|ndi|alsa|decklink|route|shm):/i.test(value)) return
 	source.value = normalizeMediaIdForProject(value, slug, config)
 }
 

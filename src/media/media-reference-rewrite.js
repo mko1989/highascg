@@ -24,7 +24,7 @@ const {
 const { getMediaIngestBasePath, resolveSafe } = require('./local-media-paths')
 
 const NON_MEDIA_TYPES = new Set(['template', 'html', 'timeline', 'effect', 'live'])
-const URL_LIKE = /^(https?|rtsp|rtmp|srt|udp|ndi|alsa|decklink|route):/i
+const URL_LIKE = /^(https?|rtsp|rtmp|srt|udp|ndi|alsa|decklink|route|shm):/i // WO-1139: shm rings too
 
 const nfc = (s) => String(s || '').normalize('NFC').replace(/\\/g, '/').trim()
 const hasExt = (p) => /\.[a-z0-9]{2,5}$/i.test(path.posix.basename(p))

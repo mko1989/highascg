@@ -52,6 +52,21 @@ Owner, 30.11, after [WO-1135](./1135_WO_caspar_leak_gui_soak_sdi_cams.md) (82 h,
   - stage + TAKE of SOAK visuals.
 - Run started 30.11 11:57 CET: `--until 2026-12-01T11:57 --cams-look 'SOAK visuals' --visuals --hard`.
 
+### Check-ins
+
+- **30.11 12:53 (0.93 h):**
+  - Counts: 65 actions, 20 takes, 0 driver errors, 0 refusals, 0 bursts.
+  - Memory: Caspar RSS band 6.55–7.59 GB, Godot 2.06 GB, MemAvailable 50 GB.
+  - All 4 rings present.
+  - Found [WO-1139](./1139_WO_shm_ring_layer_collapsed_on_save.md): from 12:15 every SOAK visuals stage / take failed with
+    `LOADBG … SHM:/VISUALS → 404` (4 per take). A project save had stored the rings as `shm:/visuals`, so PRV / PGM
+    played nothing for that look.
+  - Fixed and node restarted twice (12:55, 13:19). From 13:19 the look plays its 4 rings again (`signal true`).
+  - The 12:15–13:19 window did not exercise the Caspar shm producer on the soak look. Send on ch2 layer 1 kept playing
+    `shm://visuals` throughout.
+  - The 12:55 restart moved the pointer to the screen centre, so the driver logged `owner-active` and paused about
+    10 min.
+
 ## Cleanup (at the end)
 
 Send off, Live source off, then clear the solo routes and remove the Visuals layers (back to the empty stack). Delete the
