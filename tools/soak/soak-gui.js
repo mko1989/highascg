@@ -12,7 +12,11 @@
  * the box is about to OOM (MemAvailable < --valve-gb).
  *
  *   node tools/soak/soak-gui.js --until 2026-11-30T08:00 [--out DIR] [--cams-look 'SOAK cams'] [--sample-s 15]
- *        [--smaps-min 10] [--burst-gb 2] [--valve-gb 5]
+ *        [--smaps-min 10] [--burst-gb 2] [--valve-gb 5] [--visuals] [--hard]
+ *
+ * WO-1137: --visuals adds the Visuals tab work (soak-gui-visuals.js: layer swaps, mutes, faders, ring routes, Live source
+ * off/on) to the busy and show mixes; --cams-look then names the look that plays the shm rings. --hard shortens the waits
+ * (busy 2–12 s, show 30–150 s) and the quiet blocks (5–20 min, rarer).
  */
 
 const fs = require('fs')
@@ -22,12 +26,12 @@ const http = require('http')
 const { execFileSync } = require('child_process')
 const io = require('./soak-gui-io')
 const { sample, SAMPLE_COLUMNS, smapsByMapping } = require('./soak-sample')
-const { busyAction, showAction, ensureHome, setCtx } = require('./soak-gui-actions')
+const base = require('./soak-gui-actions')
 
 const { sleep, rnd, rint } = io
 
 function parseArgs(argv) {
-	const o = { until: null, out: null, camsLook: 'SOAK cams', sampleS: 15, smapsMin: 10, burstGb: 2, valveGb: 5 }
+	const o = { until: null, out: null, camsLook: 'SOAK cams', sampleS: 15, smapsMin: 10, burstGb: 2, valveGb: 5, visuals: false, hard: false }
 	for (let i = 2; i < argv.length; i++) {
 		const a = argv[i]
 		const v = () => argv[++i]
@@ -38,6 +42,8 @@ function parseArgs(argv) {
 		else if (a === '--smaps-min') o.smapsMin = Number(v())
 		else if (a === '--burst-gb') o.burstGb = Number(v())
 		else if (a === '--valve-gb') o.valveGb = Number(v())
+		else if (a === '--visuals') o.visuals = true
+		else if (a === '--hard') o.hard = true
 		else throw new Error(`unknown arg ${a}`)
 	}
 	if (!Number.isFinite(o.until)) throw new Error('--until <date> is required')
@@ -46,6 +52,10 @@ function parseArgs(argv) {
 }
 
 const opt = parseArgs(process.argv)
+const { ensureHome, setCtx } = base
+const vis = opt.visuals ? require('./soak-gui-visuals') : null
+const busyAction = vis ? vis.busyAction : base.busyAction
+const showAction = vis ? vis.showAction : base.showAction
 fs.mkdirSync(path.join(opt.out, 'bursts'), { recursive: true })
 const csvPath = path.join(opt.out, 'samples.csv')
 const evPath = path.join(opt.out, 'events.jsonl')
@@ -223,11 +233,18 @@ async function guiReady() {
 
 // ── main loop
 
-const BLOCKS = [
-	{ name: 'busy', w: 4, min: [15, 50] },
-	{ name: 'show', w: 3, min: [30, 90] },
-	{ name: 'quiet', w: 2, min: [10, 45] },
-]
+const BLOCKS = opt.hard
+	? [
+			{ name: 'busy', w: 5, min: [20, 60] },
+			{ name: 'show', w: 3, min: [30, 90] },
+			{ name: 'quiet', w: 1, min: [5, 20] },
+		]
+	: [
+			{ name: 'busy', w: 4, min: [15, 50] },
+			{ name: 'show', w: 3, min: [30, 90] },
+			{ name: 'quiet', w: 2, min: [10, 45] },
+		]
+const WAIT_S = opt.hard ? { busy: [2, 12], show: [30, 150] } : { busy: [3, 25], show: [60, 300] }
 
 function pickBlock() {
 	const tot = BLOCKS.reduce((a, b) => a + b.w, 0)
@@ -273,7 +290,9 @@ async function main() {
 	const sc = pj.json?.scenes
 	const originalPgm = sc?.liveSceneIdByMain?.[0] ?? null
 	event('start', { opt, project: pj.json?.name, originalPgm, looks: (sc?.scenes || []).map((s) => s.name) })
-	setCtx({ event, api, opt, st, done, onTake: (look) => { st.takes++; event('take', { target: 'program', look, rssKBBefore: last?.rssKB ?? null }) } })
+	const c = { event, api, opt, st, done, onTake: (look) => { st.takes++; event('take', { target: 'program', look, rssKBBefore: last?.rssKB ?? null }) } }
+	setCtx(c)
+	if (vis) vis.setVisCtx(c)
 	doSample()
 	const sampler = setInterval(() => {
 		try {
@@ -291,10 +310,10 @@ async function main() {
 		while (!done() && Date.now() < end) {
 			if (b.name === 'busy') {
 				await runAction(busyAction)
-				await waitMs(rnd(3, 25) * 1000)
+				await waitMs(rnd(...WAIT_S.busy) * 1000)
 			} else if (b.name === 'show') {
 				await runAction(showAction)
-				await waitMs(rnd(60, 300) * 1000)
+				await waitMs(rnd(...WAIT_S.show) * 1000)
 			} else {
 				await waitMs(end - Date.now())
 			}
@@ -311,8 +330,8 @@ async function finish(why, originalPgm) {
 	st.phase = 'restore'
 	try {
 		await ensureHome(true)
-		const { restorePgm } = require('./soak-gui-actions')
-		if (originalPgm) await restorePgm(originalPgm)
+		if (vis) await vis.repairRoutes()
+		if (originalPgm) await base.restorePgm(originalPgm)
 	} catch (e) {
 		event('restore-error', { error: String(e.message).slice(0, 200) })
 	}

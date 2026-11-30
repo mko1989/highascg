@@ -1,0 +1,59 @@
+# WO-1137 — Caspar memory leak: 24 h harder GUI soak with Visuals shm rings routed to Caspar layers
+**Area:** caspar-build, godot-client, engine
+**Status: IN PROGRESS (30.11.26 11:57 → 01.12 11:57, unit highascg-gui-soak, out ~/.highascg/soak/gui-vis-2026-11-30T10-43-54)**
+
+Owner, 30.11, after [WO-1135](./1135_WO_caspar_leak_gui_soak_sdi_cams.md) (82 h, no spike): *"The soak can run for another
+24h. Make it more hard on the box. Use visuals as shm output and then routed to Caspar layers."*
+
+## Investigation
+
+- Neither the WO-1133 API soak nor the WO-1135 GUI + SDI soak played a Visuals ring in Caspar. The Visuals tab writes its
+  canvas as `/dev/shm/highascg-visuals` (WO-883, Live source), each solo layer position as `visuals-L<n>` (WO-1051), and
+  Send plays the canvas on the screen's PGM channel (WO-863). Caspar reads them with the WO-742 shm producer, one per layer
+  that plays it. A ring that closes (route back to Main, Live source off) leaves the producer without signal until a new
+  ring with that name opens.
+- The project had no Visuals stack (`project.visuals.layers` empty, `output.ring` false) before this run.
+
+## What was done
+
+- **Setup through the GUI** (relaunched with the 99_remote listener, as in WO-1135). The Visuals stack is L1 Tunnel,
+  L2 Particles, L3 Starfield, L4 Rings, at Render "Screen size", so each ring is 3840×768 at 50 fps. Live source is on;
+  L2–L4 are routed Own (rings `visuals-L2..L4`) and L1 stays in the main canvas. Send is on (ch 2 layer 1, under the
+  looks).
+- New look **SOAK visuals** (L10 `shm://visuals`, L11–L13 `shm://visuals-L4/L3/L2`). Taking it puts 4 shm producers on
+  PGM, and the PRV it came from has 4 more. Pre-setup project snapshot:
+  `<out>/project-before-vis.json`.
+- `tools/soak/soak-gui-visuals.js` (new): Visuals tab actions through the real GUI.
+  - Swap a layer's visual: select it, then double-click a scene or library shader in Sources ▸ Visuals (shader compile,
+    scene load). Sometimes it opens a folder or scrolls first.
+  - Mute and unmute a layer.
+  - Move an opacity fader, then put it back at 100 %.
+  - Route L2–L4 to Main for 5–90 s and back to Own: the ring drains, closes and reopens under Caspar's producer.
+  - Live source off for 5–40 s, then on: all layer rings close and reopen.
+  - `repairRoutes()` puts L2–L4 back on Own before each route action and at the end.
+- `tools/soak/soak-gui.js`:
+  - `--visuals`: busy = 45 % Visuals actions, else the WO-1135 mix. Show = 30 % swaps / routes / mutes.
+  - `--hard`: busy waits 2–12 s (was 3–25), show waits 30–150 s (was 60–300). Block weights busy 5 / show 3 / quiet 1;
+    quiet lasts 5–20 min (was 10–45).
+  - `--cams-look 'SOAK visuals'` makes the soak look the one that is staged, taken and edited (drags + undo).
+- Side find, fixed: [WO-1138](./1138_WO_visuals_live_source_switch_stuck_on_air.md). While Send was on, the Live source
+  switch could not be turned back on.
+
+## What was VERIFIED
+
+- Each Visuals action ran once on the box before the start:
+  - `visSwap` ×2: project layers changed as clicked.
+  - `visMute`: the eye came back.
+  - `visOpacity`: back to 1.0.
+  - `visRoute` L4: `/dev/shm/highascg-visuals-L4` was removed and recreated. `INFO 3` showed `visuals-L4 signal false`,
+    then true.
+  - `visLive` (after the WO-1138 fix): all 4 rings came back. `INFO 2` had layer 1 `visuals` plus the soak look's 4 shm
+    layers, all `signal true`.
+  - stage + TAKE of SOAK visuals.
+- Run started 30.11 11:57 CET: `--until 2026-12-01T11:57 --cams-look 'SOAK visuals' --visuals --hard`.
+
+## Cleanup (at the end)
+
+Send off, Live source off, then clear the solo routes and remove the Visuals layers (back to the empty stack). Delete the
+SOAK visuals look. PGM goes back to the look that was on at the start (TŁO BAZWE). Relaunch the GUI plain. Diff the
+project against `project-before-vis.json`.

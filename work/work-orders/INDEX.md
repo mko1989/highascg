@@ -1,6 +1,6 @@
 # Work-order index (generated — `node tools/wo/build-index.js`, do not edit)
 
-1036 live WOs (34 open, 164 in progress, 838 done) and 51 deprecated. Line: `- <WO> <STATUS> [<area>+<other areas>] <title> → <file>`; paths are
+1038 live WOs (34 open, 165 in progress, 839 done) and 51 deprecated. Line: `- <WO> <STATUS> [<area>+<other areas>] <title> → <file>`; paths are
 relative to `work/work-orders/`. Search it instead of the WO files: `rg -i "<keyword>" work/work-orders/INDEX.md`;
 not done: `rg " (OPEN|IN PROGRESS) " work/work-orders/INDEX.md`; one area: `rg "\[audio" …`. Then open the file.
 Deprecated WOs live in `deprecated/` and are NOT a source of truth — follow the successor named in their status.
@@ -217,7 +217,7 @@ Deprecated WOs live in `deprecated/` and are NOT a source of truth — follow th
 - 943 DONE [amcp+mapping] "APPLY 1-65535 SLICES CLEAR … 403 APPLY FAILED" logged as an error on every Cas… → 943_WO_caps_probe_apply_noise_without_gpu_mapping.md
 - 1037 DONE [amcp+engine] A PIP border new on a layer of a PGM-only screen never showed (batch: clear bef… → 1037_WO_batch_clear_before_cg_add_loses_border.md
 
-## caspar-build — CasparCG server build and binaries (22)
+## caspar-build — CasparCG server build and binaries (23)
 
 - 233 DONE [caspar-build] Caspar rebuild research: CasparCG_Enhanced base + improved-artnet + live-events… → 233_WO_CASPAR_REBUILD_RESEARCH.md
 - 234 DONE [caspar-build] Assemble + build the final (for now) CasparCG for highascg → 234_WO_CASPAR_FINAL_BUILD.md
@@ -241,6 +241,7 @@ Deprecated WOs live in `deprecated/` and are NOT a source of truth — follow th
 - 1033 OPEN [caspar-build+video-io,engine] Zero-copy GPU frames in the Caspar build: future work for headroom → 1033_WO_zero_copy_gpu_frames_future_work.md
 - 1133 DONE [caspar-build+engine,os-iso] Caspar memory leak: 48 h look-cycling soak + NVIDIA driver check → 1133_WO_caspar_memory_leak_48h_look_soak.md
 - 1135 DONE [caspar-build+engine,video-io,godot-client] Caspar memory leak: 85 h soak driven through the operator GUI, SDI cameras on D… → 1135_WO_caspar_leak_gui_soak_sdi_cams.md
+- 1137 IN PROGRESS [caspar-build+godot-client,engine] Caspar memory leak: 24 h harder GUI soak with Visuals shm rings routed to Caspa… → 1137_WO_caspar_leak_gui_soak_visuals_shm.md
 
 ## audio — Audio routing, devices, meters (55)
 
@@ -437,7 +438,7 @@ Deprecated WOs live in `deprecated/` and are NOT a source of truth — follow th
 - 1113 DONE [lighting+tracking-vr] Previs decode honours a patch that runs pan / tilt against the GDTF file → 1113_WO_previs_decode_honours_patch_invert.md
 - 1115 DONE [lighting+godot-client,tracking-vr] Client at 4–7 fps while the previs follows a desk running an effect: the fixtur… → 1115_WO_previs_fixtures_push_sends_only_changed_heads.md
 
-## godot-client — Godot client (189)
+## godot-client — Godot client (190)
 
 - 593 IN PROGRESS [godot-client] Port the operator client to Godot, built around Caspar channels in shared memor… → 593_WO_godot_client_port_epic.md
 - 596 IN PROGRESS [godot-client+caspar-build] hshm GDExtension: shared-memory channel frames → Godot textures → 596_WO_godot_hshm_gdextension.md
@@ -628,6 +629,7 @@ Deprecated WOs live in `deprecated/` and are NOT a source of truth — follow th
 - 1122 IN PROGRESS [godot-client+devices-config] Second operator window stranded on a screen the pointer cannot reach after a pr… → 1122_WO_second_window_stranded_on_unreachable_screen.md
 - 1123 IN PROGRESS [godot-client+media] Sources browser: Shift held on a drop from the file manager moves the files ins… → 1123_WO_shift_drop_moves_into_project_folder.md
 - 1134 DONE [godot-client] Devices tab wider than the window again: a webpage input's URL pinned the column → 1134_WO_devices_webpage_url_widens_tab.md
+- 1138 DONE [godot-client] Visuals: with Send on, the Live source switch cannot be turned back on → 1138_WO_visuals_live_source_switch_stuck_on_air.md
 
 ## web-client — Web client (91)
 
