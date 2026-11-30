@@ -78,6 +78,17 @@ Owner, 30.11, after [WO-1135](./1135_WO_caspar_leak_gui_soak_sdi_cams.md) (82 h,
   - Godot 2.06 → 2.24 GB. MemAvailable 51.8 GB.
   - All 4 rings present, and INFO 2 `visuals` signal true.
   - :0 shows `TAKE ok`.
+- **30.11 18:53 (6.9 h):**
+  - Counts: 335 actions, 102 takes, 0 errors, 0 refusals, 0 bursts, 0 valves, 0 GUI relaunches.
+  - Same Caspar PID 10563.
+  - Since 15:53: 180 `SHM NAME visuals…` loads and 0 `404`s. vis-swap 36, vis-route 11, vis-live 2, no mismatch, no repair,
+    no owner-active.
+  - Caspar RSS by hour (CET 14–18): 6.96–7.70, 7.26–8.03, 7.03–7.80, 7.20–7.95, 7.25–8.38 GB.
+    - The floor is flat at about 7.0–7.3 GB.
+    - Anon floor 2.55–2.86 GB, file 2.27 GB (stopped growing), shmem 2.12–2.25 GB.
+  - Godot 2.23 GB. MemAvailable 51.3 GB.
+  - 4 rings present, and INFO 2 `visuals` signal true.
+  - :0 shows the Visuals tab with 4 shader layers and L2–L4 on Own.
 
 ## Cleanup (at the end)
 
