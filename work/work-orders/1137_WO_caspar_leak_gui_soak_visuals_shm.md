@@ -103,6 +103,18 @@ Owner, 30.11, after [WO-1135](./1135_WO_caspar_leak_gui_soak_sdi_cams.md) (82 h,
   - Godot 2.24 GB (flat for 5 h). MemAvailable 50.9 GB.
   - 4 rings present, and INFO 2 `visuals` signal true.
   - :0 shows the Live tab with `TAKE ok`.
+- **01.12 00:53 (12.9 h):**
+  - Counts: 839 actions, 214 takes, 0 errors, 0 refusals, 0 bursts, 0 valves, 0 GUI relaunches.
+  - Same Caspar PID 10563.
+  - Since 21:53: 168 `SHM NAME visuals…` loads and 0 `404`s (both day logs). vis-swap 43, vis-route 21, vis-live 12, no
+    mismatch, no repair, no owner-active.
+  - 1 DeckLink START; its first PLAY won.
+  - Caspar RSS by hour (CET 21–00): 7.50–8.35, 7.62–8.50, 7.57–8.54, 7.70–8.33 GB.
+    - The floor creeps about +0.07 GB/h (7.50 → 7.70 over 3 h).
+    - Anon floor 2.73 → 2.82 GB, shmem 2.31 → 2.41 GB, file flat at 2.46 GB. Watch it at the next check-ins.
+  - Godot 2.25 GB (flat). MemAvailable 51.0 GB.
+  - 4 rings present, and INFO 2 `visuals` signal true.
+  - :0 shows the Live tab with `TAKE ok`.
 
 ## Cleanup (at the end)
 
