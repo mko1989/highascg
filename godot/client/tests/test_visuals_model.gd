@@ -119,4 +119,15 @@ func test_tab_builds_headless() -> void:
 	t.ok(tab.page._ring.button_pressed, "Live source switch on")
 	t.ok(tab._sync_ring() != "", "no box → the ring says why")
 	t.ok(tab.publisher.sink == null, "nothing published")
+	# WO-1138: on air (Send keeps the main ring open) with Live source off, the switch reads off, so a click turns it ON
+	tab.publisher.sink = RefCounted.new()
+	tab.sending = {"channel": 2, "layer": 1}
+	tab.slice.output.ring = false
+	tab._sync_send_ui("")
+	t.ok(not tab.page._ring.button_pressed, "Send on + Live source off: the switch shows off (WO-1138)")
+	tab.slice.output.ring = true
+	tab._sync_send_ui("")
+	t.ok(tab.page._ring.button_pressed, "Send on + Live source on: the switch shows on")
+	tab.sending = {}
+	tab.publisher.sink = null
 	tab.free()

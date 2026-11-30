@@ -495,4 +495,5 @@ func _sync_send_ui(why: String) -> void:
 		note = "Live source shm://%s at %dx%d — drag it from Sources ▸ Live onto a look." % [ring_name, out_vp.size.x, out_vp.size.y]
 	elif note == "":
 		note = can_send()
-	page.set_sending(on, can_send() == "", note, publisher.sink != null, can_publish() == "")
+	# WO-1138: the stored Live source, not "ring open" (Send holds the main ring open; showing that, a click turned it off again)
+	page.set_sending(on, can_send() == "", note, slice.output.get("ring") == true and publisher.sink != null, can_publish() == "")
