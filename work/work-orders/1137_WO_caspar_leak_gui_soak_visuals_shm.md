@@ -66,6 +66,18 @@ Owner, 30.11, after [WO-1135](./1135_WO_caspar_leak_gui_soak_sdi_cams.md) (82 h,
     `shm://visuals` throughout.
   - The 12:55 restart moved the pointer to the screen centre, so the driver logged `owner-active` and paused about
     10 min.
+- **30.11 15:53 (3.9 h):**
+  - Counts: 168 actions, 55 takes, 0 errors, 0 refusals, 0 bursts, 0 valves, 0 GUI relaunches.
+  - Same Caspar PID 10563.
+  - Since 13:19 there have been 104 `SHM NAME visuals…` loads and 0 `404`s.
+  - Visuals events: vis-swap 17, vis-route 7, vis-live 4, no state mismatch, no route repair.
+  - The only `owner-active` events are the two from my node restarts.
+  - Caspar RSS by hour: 6.55–7.59, 6.65–7.45, 6.96–7.70, 7.26–7.94 GB.
+    - The floor rise (+0.5 GB) is not anonymous memory. The anon floor stays at 2.65–2.9 GB.
+    - It is file mappings (2.03 → 2.27 GB) and shmem (2.01 → 2.25 GB, the soak look's rings mapped again from 13:19).
+  - Godot 2.06 → 2.24 GB. MemAvailable 51.8 GB.
+  - All 4 rings present, and INFO 2 `visuals` signal true.
+  - :0 shows `TAKE ok`.
 
 ## Cleanup (at the end)
 
