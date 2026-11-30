@@ -1,6 +1,6 @@
 # Work-order index (generated — `node tools/wo/build-index.js`, do not edit)
 
-1036 live WOs (34 open, 165 in progress, 837 done) and 51 deprecated. Line: `- <WO> <STATUS> [<area>+<other areas>] <title> → <file>`; paths are
+1036 live WOs (34 open, 164 in progress, 838 done) and 51 deprecated. Line: `- <WO> <STATUS> [<area>+<other areas>] <title> → <file>`; paths are
 relative to `work/work-orders/`. Search it instead of the WO files: `rg -i "<keyword>" work/work-orders/INDEX.md`;
 not done: `rg " (OPEN|IN PROGRESS) " work/work-orders/INDEX.md`; one area: `rg "\[audio" …`. Then open the file.
 Deprecated WOs live in `deprecated/` and are NOT a source of truth — follow the successor named in their status.
@@ -240,7 +240,7 @@ Deprecated WOs live in `deprecated/` and are NOT a source of truth — follow th
 - 1022 IN PROGRESS [caspar-build+os-iso] Server releases carry the hand-built Caspar (and point at its complete source) → 1022_WO_releases_carry_hand_built_caspar.md
 - 1033 OPEN [caspar-build+video-io,engine] Zero-copy GPU frames in the Caspar build: future work for headroom → 1033_WO_zero_copy_gpu_frames_future_work.md
 - 1133 DONE [caspar-build+engine,os-iso] Caspar memory leak: 48 h look-cycling soak + NVIDIA driver check → 1133_WO_caspar_memory_leak_48h_look_soak.md
-- 1135 IN PROGRESS [caspar-build+engine,video-io,godot-client] Caspar memory leak: 85 h soak driven through the operator GUI, SDI cameras on D… → 1135_WO_caspar_leak_gui_soak_sdi_cams.md
+- 1135 DONE [caspar-build+engine,video-io,godot-client] Caspar memory leak: 85 h soak driven through the operator GUI, SDI cameras on D… → 1135_WO_caspar_leak_gui_soak_sdi_cams.md
 
 ## audio — Audio routing, devices, meters (55)
 

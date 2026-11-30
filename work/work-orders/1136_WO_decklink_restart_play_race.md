@@ -65,5 +65,5 @@ immediately after STOP while the card is still held. Only the PLAY itself tells 
   02:03:14.726 DeckLink 8K Pro [2|1080p5000] Destroyed.   ← the old producer
   ```
   The soak logged no action error. Afterwards `INFO 5` = decklink, path 2, has_signal true. Before the fix this exact sequence
-  left DeckLink 1 dead for 85 min (28.11). Since the fix the soak ran 9 STARTs on all three ports: 8 won the first PLAY,
-  and 1 lost it and recovered on the first retry.
+  left DeckLink 1 dead for 85 min (28.11). Since the fix the soak ran 7 STARTs on all three ports: 6 won the first PLAY,
+  and 1 lost it and recovered on the first retry (counts from the soak events.jsonl).

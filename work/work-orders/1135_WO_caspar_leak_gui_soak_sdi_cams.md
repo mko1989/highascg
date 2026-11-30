@@ -1,6 +1,6 @@
 # WO-1135 — Caspar memory leak: 85 h soak driven through the operator GUI, SDI cameras on DeckLink 1–3
 **Area:** caspar-build, engine, video-io, godot-client
-**Status: IN PROGRESS (soak running 26.11 19:42 → 30.11 08:00 on the box)**
+**Status: DONE 30.11: 82 h GUI soak with live SDI on DeckLink 1–3 did NOT reproduce the spike; side find WO-1136 (fixed)**
 
 Owner, 26.11: *"i have more time now for another soak test to catch whats causing the memory spike. i want you to run
 it by moving the mouse and clicking in gui like i would. it can run to at least monday morning so quite long. ive also
@@ -60,7 +60,41 @@ Follow-up to WO-1133 (45 h API-driven soak, leak NOT reproduced; next suspect De
 
 ## Results
 
-(pending — filled in at the end of the run)
+Run: unit started 26.11 19:42 CET, driver restarted once at 21:41 CET with the same out dir (14f58589 pointer-clamp /
+TAKE fixes), ended by its deadline 30.11 08:00:14 CET. That is **82.3 h of driver time, 3275 actions, 1438 takes, 1 action error,
+0 refusals, 0 bursts, 0 valve restarts, 0 GUI relaunches**. One Caspar process the whole time (pid 10563, no restart).
+`node tools/soak/soak-report.js ~/.highascg/soak/gui-2026-11-26T19-42-00` (numbers below in the units of the check-ins:
+KB/10⁶ written as "GB"):
+
+- **No spike.** The live burst trigger (RSS 2 GB above its 30-minute low) never fired. RSS stayed in a 5.4–7.6 band
+  (report: start 6171 MB, end 6954 MB, max 7381 MiB) with MemAvailable ≥ 52 GB throughout.
+- **Saw-tooth = look mix.** Each PGM take loads the next look before the old one unloads. The report's "≥ 500 MB in 10 min"
+  list (189 rows) is that swing, spread evenly over all phases and looks; none of them continued. RSS step 60 s after a take by
+  look (median): reklamy +67 MB, FastTrack +23, qr +16, intro +15, TŁO BAZWE +6, zegarek +2, Cosy −43, PGRP27 −94,
+  SOAK cams −105. Phase slopes (median per segment): busy −52, show −9, quiet +2 MB/h.
+- **Floor drift is the GPU driver mapping, not heap.** Lowest RSS with threads ≤ 250, per 6 h: 5.42 (cold start) →
+  5.72–5.95 (27.11) → 5.83–6.23 (28.11) → 6.07–6.33 (29.11–30.11). smaps start → end: `/dev/nvidiactl` +378 MB
+  (1.27 → 1.65 GB, +84 mappings; Caspar GPU 1864 → 2166 MiB, mostly in the first 9 h then steps of 4–24 MiB),
+  `[anon]` −223 MB, `[heap]` +5 MB, highascg shm / CEF / .so flat. Two anon rises during long show blocks (28.11
+  19–23 h to 2.53 GB, 29.11 13–17 h to 3.01 GB) both fell back to 2.35 / 2.49 GB within 3 h. Overall slopes: RSS +6.4,
+  anon +1.6, shmem +2.4 MB/h, GPU +2 MiB/h. That is a pool filling to peak concurrency, not a leak.
+- **SDI cameras / DeckLink had no memory effect.** SOAK cams (3 × DeckLink route) was the most-taken look (396) and the
+  lightest. 15 DeckLink STARTs (Audio tab, all three ports) gave no RSS / shmem / GPU step. The 85 min with DeckLink 1 dead
+  (28.11) only lowered threads (249 → 214).
+- **Side find: WO-1136.** DeckLink START sends STOP + PLAY back to back, and Caspar acks STOP before the old producer
+  lets go of the card. START #8 (28.11 09:21) lost that race: `Could not enable video input` → 404, input dead until
+  restarted. Fixed with a PLAY retry (411feff3). Of the 7 soak STARTs after the fix, 6 won the first PLAY and #14
+  (30.11 02:03, DeckLink 2) lost it and recovered on the +250 ms retry. (Some check-ins above miscounted the clean
+  post-fix STARTs by including node's startup PLAY / my manual one; the counts here are from events.jsonl.)
+- **GUI driver:** 1 action error in 82 h (`no look card "SOAK cams" on screen`, a single miss), after the 26.11 fixes for
+  negative pointer coordinates and a disabled TAKE. The GUI never had to be relaunched and no owner activity was seen.
+- **soak-report.js caveats for GUI runs** (it was written for WO-1133's API soak): the header end time shows the
+  driver start, and "failed 1464" counts every take because GUI take events carry no `ok` field. Neither affects the numbers above.
+
+Conclusion: WO-1133 (45 h API) and WO-1135 (82 h real GUI + live SDI) both ran on the deployed build 2b608f13a without
+the multi-GB spike. Neither normal operator traffic nor DeckLink A/V capture triggers it. It needs whatever the show day
+had that both soaks lack. The WO-1132 per-minute logger (`~/.highascg/log/caspar-memory.jsonl`) stays on to catch it in
+the wild, with mapping-level detail.
 
 ### Check-ins
 
@@ -223,3 +257,8 @@ Follow-up to WO-1133 (45 h API-driven soak, leak NOT reproduced; next suspect De
 
 Relaunch the GUI without the listener (kill godot, then `run-client.sh --autostart` per keep-godot-gui-open), delete
 the SOAK cams look (or ask the owner), check PGM = TŁO BAZWE.
+
+Done 30.11 08:01–08:02: SOAK cams deleted through the GUI (× → "Delete look \"SOAK cams\"?" → OK; the look list now matches
+`~/.highascg/soak/gui-baseline/project-before.json` name for name). The driver's own finish took TŁO BAZWE to PGM (it is
+on PGM). Godot relaunched plain (`--autostart`, no 6299 listener), nothing holds `/tmp/highascg-gui.lock`. Leftover empty
+`media/_soak/` from WO-1133 removed. Soak data stays in `~/.highascg/soak/gui-2026-11-26T19-42-00/`.
