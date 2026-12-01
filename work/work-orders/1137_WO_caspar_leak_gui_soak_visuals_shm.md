@@ -1,6 +1,6 @@
 # WO-1137 — Caspar memory leak: 24 h harder GUI soak with Visuals shm rings routed to Caspar layers
 **Area:** caspar-build, godot-client, engine
-**Status: IN PROGRESS (30.11.26 11:57 → 01.12 11:57, unit highascg-gui-soak, out ~/.highascg/soak/gui-vis-2026-11-30T10-43-54)**
+**Status: DONE (01.12.26 — 22.2 h on the box, 1531 actions / 375 takes / 0 errors, no spike; ended early by the owner. The show-day logs show why no soak reproduced it: see Why the soaks missed it)**
 
 Owner, 30.11, after [WO-1135](./1135_WO_caspar_leak_gui_soak_sdi_cams.md) (82 h, no spike): *"The soak can run for another
 24h. Make it more hard on the box. Use visuals as shm output and then routed to Caspar layers."*
@@ -151,8 +151,84 @@ Owner, 30.11, after [WO-1135](./1135_WO_caspar_leak_gui_soak_sdi_cams.md) (82 h,
   - Godot 2.27 GB (flat since 21:00). MemAvailable 51.2 GB.
   - :0 shows the Visuals tab with 4 shader layers and the canvas preview live.
 
+## Results
+
+The run was ended early by the owner on 01.12 at 10:06 CET (SIGTERM; the driver took TŁO BAZWE to PGM on exit).
+- **Totals:** 22.2 h of driver time, 1531 actions, 375 takes, 0 action errors, 0 refusals, 0 bursts, 0 valve restarts,
+  0 GUI relaunches. One Caspar process throughout (pid 10563, up since 26.11).
+- **Report:** `node tools/soak/soak-report.js ~/.highascg/soak/gui-vis-2026-11-30T10-43-54`. As in WO-1135, "failed 375"
+  is the GUI-run artefact (GUI take events carry no `ok` field).
+
+- **No spike.** RSS went 6936 → 8762 MB, max 9003 MB. MemAvailable stayed at or above 50.9 GB.
+  - The report's "≥ 500 MB in 10 min" rows are the take saw-tooth (load next look, then unload old), spread over all looks
+    and phases. None continued.
+  - Per-look step 60 s after a take (median): SOAK visuals −111 MB (101 takes, the most-taken look), reklamy +86, intro +68.
+- **Slopes over the run:** RSS +52 MB/h, anon +14.8, shmem +18.8, GPU +20 MiB/h.
+  - smaps start → end: `[anon]` +768 MB (+76 mappings), `/dev/nvidiactl` +542 MB (+52), heap +6 MB.
+  - Threads 249 → 399. These are the shm producers (8 per SOAK visuals take, 4 on PRV + 4 on PGM) and their buffers.
+  - The anon floor per hour moved 2.55 → 3.10 GB with no monotone climb.
+  - The floor rises came in steps with new media / rings (file 2.03 → 2.56 GB, shmem 2.01 → 2.41 GB).
+  - That is ~0.05 GB/h. It is not the 4–8 GB/h of the show-day events.
+- **Visuals shm rings in Caspar layers had no memory effect.** 1100+ `SHM NAME visuals…` loads, 60+ ring close/reopen
+  cycles (route to Main and back, Live source off/on) and ~300 visual swaps behind live rings left no step that stayed.
+- **Side finds, both fixed during the run:**
+  - [WO-1138](./1138_WO_visuals_live_source_switch_stuck_on_air.md): the Live source switch was stuck on air.
+  - [WO-1139](./1139_WO_shm_ring_layer_collapsed_on_save.md): a project save stored `shm://visuals` as `shm:/visuals`, so
+    takes sent `SHM:/VISUALS` and got 404. Takes failed 12:15–13:19 on 30.11.
+  - WO-1136's DeckLink retry recovered both lost races in this run (20:37:41 and 03:18:09).
+
+## Why the soaks missed it (01.12, from the Caspar logs)
+
+WO-1133 (45 h API), WO-1135 (82 h GUI + SDI) and this run (22 h GUI + Visuals) all ran **after 21.11**. The show-day
+events (30.7 GB in 3.6 h on 13.11, 15 GB in 1.8 h on 17.11, the OOM at ~50 GB on 20.11) all happened **before** it. On
+those days Caspar was receiving load that none of the soaks had. Counted from `~/highascg/log/caspar_2026-11-*.log`
+(lines `Received message from`):
+
+- **`INFO 2` once a second, around the clock, 11.11 → 20.11 20:16.**
+  - 54k–105k INFO per day, exactly 3600 per hour even at night (20.11: 72 107 of 72 264 are `INFO 2`).
+  - From 21.11 it is 0–108 per day. Soak days: 169 in total.
+  - Source: the Zoom bridge's return-feed check (`src/zoom/zoom-audio.js`), stopped by WO-1130 (31565fb7,
+    20.11 20:07). The node restart that loaded WO-1130 is the 20:16 cut-off.
+- **The Zoom bridge's STREAM consumer on PGM: `ADD 2-9277 STREAM udp://127.0.0.1:52232 -vn -codec:a pcm_s16le …`.**
+  - 11 800 ADDs on 11.11 alone (the check re-adding it), and a few per day after that.
+  - Present in the 17.11 event windows (5 adds at 14:18).
+  - 0 in all soak days. Only `port_720` / `751` are on the channels now.
+- **The 17.11 event had almost no playout traffic.**
+  - The two runs that day (14:18 → 15:58 and 16:02 → 18:21, build 8a2e29372) contain 6–8k INFO, 300 CINF, 21–32 PRINT,
+    the Zoom consumer, a dozen MIXER commands and 3 DeckLink PLAYs. No look cycling.
+  - The 13.11 window (07:57 → 11:33) does have looks, but also 13k INFO.
+  - So every soak drove the traffic that the 17.11 event lacked (takes, looks, editor, PRV clears, DeckLink starts,
+    Visuals rings). It never ran what the event windows share: the Zoom bridge and its 1 Hz `INFO 2`.
+- **Rate check (a hint, not proof).** 30.7 GB / 3.6 h ≈ 2.4 MB/s and 15 GB / 1.8 h ≈ 2.3 MB/s, the same steady rate twice.
+  That is the order of raw 48 kHz channel audio (16 ch × 4 B × 48 000 = 3.1 MB/s), which an audio consumer that stops
+  draining would pile up. A video-frame leak would be far faster (one 3840×768 frame is 11.8 MB).
+- **Builds.** 13.11 and the 17.11 runs before 19:14 were 8a2e29372. The 20.11 OOM was 2b608f13a, the build all soaks
+  ran on. So the build alone does not explain the difference.
+
+**Next (not run):** an A/B on the box with the Zoom bridge path and nothing else.
+1. `ADD 2-9277 STREAM …` exactly as `zoom-audio.js` sends it, with no reader on :52232 and then with pw-cat reading.
+2. Separately, `INFO 2` at 1 Hz through node.
+Watch Caspar RSS per minute in each arm. A 2.3 MB/s climb in one arm names the trigger.
+
 ## Cleanup (at the end)
 
 Send off, Live source off, then clear the solo routes and remove the Visuals layers (back to the empty stack). Delete the
 SOAK visuals look. PGM goes back to the look that was on at the start (TŁO BAZWE). Relaunch the GUI plain. Diff the
 project against `project-before-vis.json`.
+
+**Done 01.12 10:06–10:12, through the GUI** (remote listener; layer removal and look delete by direct click, since the
+driver's deny list blocks them):
+- Send to screen off. `visuals_on_air.json` is gone and ch2 layer 1 is `empty`.
+- Live source off. No `highascg-visuals*` in /dev/shm.
+- L2–L4 routed back to Main. Live source had to go on for a moment, because the route toggles only exist while it is
+  on. `output.solo` is gone.
+- 4 Visuals layers removed.
+- SOAK visuals deleted (confirm dialog "Delete look "SOAK visuals"?" → OK). 9 looks left.
+- PGM is TŁO BAZWE (ch 3).
+- `visuals.sync` had drifted to −40 (a random driver click). Set back to 0 with `POST /api/project/autosave`
+  (rev 1454 → 1455).
+- GUI relaunched plain (`run-client.sh --autostart --tab=Live`, no `--e2e`). Screenshot: 9 looks, TAKE idle.
+- Diff vs the pre-setup project: `project-before-vis.json` was written after the Visuals stack was built, so the
+  reference is the WO-1135 baseline `~/.highascg/soak/gui-baseline/project-before.json` (26.11). After sorting keys and
+  rounding floats, the project is identical to it. The only exceptions are `rev` / `savedAt` and `visuals.params`, which
+  are live audio-driven values.
