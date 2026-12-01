@@ -115,6 +115,19 @@ Owner, 30.11, after [WO-1135](./1135_WO_caspar_leak_gui_soak_sdi_cams.md) (82 h,
   - Godot 2.25 GB (flat). MemAvailable 51.0 GB.
   - 4 rings present, and INFO 2 `visuals` signal true.
   - :0 shows the Live tab with `TAKE ok`.
+- **01.12 03:53 (15.9 h):**
+  - Counts: 1063 actions, 272 takes, 0 errors, 0 refusals, 0 bursts, 0 valves, 0 GUI relaunches.
+  - Same Caspar PID 10563.
+  - Since 00:53: 288 `SHM NAME visuals…` loads. vis-swap 33, vis-route 18, vis-live 8, no mismatch, no repair, no
+    owner-active.
+  - The one `404` is again the WO-1136 DeckLink race: START 03:18:09, `Could not enable video input`, retry +277 ms
+    `202 PLAY OK`, old producer `Destroyed` +.2 s.
+  - SOAK visuals on PGM at the time of the check: INFO 2 `visuals`, `-L4`, `-L3`, `-L2` all signal true, and the
+    :0 PGM monitor showed the shader.
+  - Caspar RSS by hour (CET 00–03): 7.70–8.41, 7.69–8.52, 7.71–8.54, 7.75–8.57 GB.
+    - The creep seen at 00:53 has slowed to about +0.02 GB/h (7.70 → 7.75).
+    - Anon floor 2.65–2.93 GB, no trend. Shmem 2.31–2.58 GB, depends on what is on air. File flat at 2.46 GB.
+  - Godot 2.26 GB. MemAvailable 51.0 GB.
 
 ## Cleanup (at the end)
 
