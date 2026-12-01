@@ -48,6 +48,21 @@ The owner asked (01.12) for a soak with the Zoom output on.
 - Reading: on show days the leak was ~8 GB/h. A spike in either arm shows within the hour, and the 2 GB burst capture
   records smaps, threads and logs.
 
+## Check-ins
+
+- **01.12 13:17 (1.2 h, arm A).**
+  - Driver: 78 actions, 29 takes, 0 errors, 1 GUI relaunch (the start, to get the soak listener).
+  - Caspar pid 109892 throughout. The Zoom consumer stays on `INFO 2`, the feeder `pw-cat` is alive, and
+    `/api/zoom/audio` reports no error. There was 1 consumer ADD (the post-restart re-attach) and 279 `INFO 2` from
+    node since 12:00 (the change-driven check).
+  - **Burst 12:07 is warm-up, not the leak.** The first take (reklamy, HAP 3840×768 + PNGs) on the freshly restarted
+    Caspar's empty PGM took RSS from 3.2 to 5.4 GB in one minute.
+    - smaps 12:03→12:13: anon +899 MB, nvidiactl +734 MB.
+    - Afterwards RSS sat at 5.1–6.1 GB per 10-min bin. The hourly bin maximum went 5677 → 6123 MB (+0.45 GB/h).
+    - smaps 12:13→13:13: anon +684 MB, nvidiactl +77 MB.
+  - Far below the show-day ~8 GB/h. Anon is worth watching: it went up and down with the looks on air, so it is not
+    yet a slope.
+
 ## Cleanup at the end
 
 1. `POST /api/zoom/audio {"enabled":false}`, and check that `INFO 2` no longer lists 9277.
