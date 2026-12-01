@@ -1,0 +1,63 @@
+# WO-1140 — Caspar leak soak with the Zoom return on PGM (Zoom STREAM consumer, then plus the 1 Hz INFO)
+**Area:** audio, amcp
+**Status: IN PROGRESS (soak 01.12 12:03 → 02.12 12:00)**
+
+Follow-up of [WO-1137](./1137_WO_caspar_leak_gui_soak_visuals_shm.md). Three soaks (WO-1133/1135/1137, ~150 h) never
+reproduced the show-day leak. The Caspar logs show the Zoom bridge ran on every leak day and in none of the soaks:
+- the return-feed STREAM consumer `ADD 2-9277 STREAM udp://127.0.0.1:52232 … pcm_s16le`;
+- the feed check's `INFO 2` at exactly 3600/h, until WO-1130 (31565fb7, 20.11 20:16).
+The owner asked (01.12) for a soak with the Zoom output on.
+
+## Investigation
+
+- **Why the Zoom output was on at all.** `src/zoom/zoom-audio.js` saves `{enabled, feed}` to `~/.highascg/zoom-audio.json`.
+  `restore()` turns it back on at every node start, "bring back what the operator left enabled". So after one Zoom
+  test the return stayed attached to PGM across every restart, show or no show, until someone turned it off. On
+  01.12 the file read `{"enabled":false,"feed":"pgm:1"}`.
+- **What the INFO was for.** The return has a mix-minus guard. `syncFeed` sends `INFO <feed ch>` to see whether the
+  feed plays the Zoom input (`udp://…:52233`, directly or through a `route://` two levels deep), because sending it back
+  would echo. It also checks the reply for `port_9277` to see whether the consumer is still attached, which matters
+  after a Caspar restart. Before WO-1130 this ran on the 2 s tick, so on the box it was 1 INFO/s around the clock.
+  Since WO-1130 it runs only when the feed, the Caspar connection or OSC content changes, plus a 60 s backstop.
+- Consumer ADDs per day (`grep "ADD [0-9]-9277"` in `~/highascg/log/caspar_*.log`):
+  - 10.11–20.11: 1–17 per day, about one per Caspar start;
+  - 11.11: one 400-ERROR storm of 11 788 between 12:54 and 18:xx;
+  - 21.11 onward: none.
+- Leak growth on 13.11 and 17.11 was ~2.3 MB/s, the same order as the consumer's raw audio. The ffmpeg STREAM consumer
+  logs `Unused option ar=48000` and `Unused option vn=-codec:a` at every ADD (`-vn` takes no value). The real arguments
+  differ from the intended ones.
+
+## Plan / setup (01.12)
+
+- Box baseline: `~/.highascg/soak/zoom-pre/project-before.json` (also `<out>/project-before-zoom.json`).
+- Look **SOAK cams** re-created: L10–L12 = `route://4-1`, `route://5-2`, `route://6-3` (DeckLink 1–3), side by side on
+  the 3840×768 canvas. Sent through the clients' own deck path (WS `scene_deck_sync`, as in set-look-source.js),
+  because autosave cannot add looks. It shows in the GUI with live thumbnails.
+- Zoom output turned on the way the UI does it: `POST /api/zoom/audio {"enabled":true,"feed":"pgm:1"}`.
+  - Private PipeWire up; tap and feeder `pw-cat` running; node listening on UDP :52232.
+  - `INFO 2` lists the consumer `udp://127.0.0.1:52232?pkt_size=1316`.
+- Caspar restarted (`caspar-systemd-control.sh restart`) for a clean baseline: pid 10563 → 109892, RSS 3.0 GB.
+  node re-added `2-9277` within 10 s.
+- Soak: `systemd-run --user --unit=highascg-gui-soak flock -o /tmp/highascg-gui.lock node tools/soak/soak-gui.js
+  --until 2026-12-02T12:00 --out ~/.highascg/soak/gui-zoom-2026-12-01T12-05 --cams-look 'SOAK cams' --hard`
+  (`CURRENT-GUI-SOAK` points there).
+- **Arm A, 12:03–16:00:** the Zoom return as the current code runs it, with the WO-1135 GUI operator mix on top.
+- **Arm B, 16:00 → end:** arm A plus `INFO 2` once a second, the pre-WO-1130 show-day pattern.
+  - Tool: `tools/soak/soak-info-poll.js` (new) sends it through node's AMCP (`/api/amcp/raw`), never its own :5250 socket.
+  - Unit `highascg-info-poll`. It logs per minute to `<out>/info-poll.jsonl` and writes start/stop to events.jsonl.
+- Reading: on show days the leak was ~8 GB/h. A spike in either arm shows within the hour, and the 2 GB burst capture
+  records smaps, threads and logs.
+
+## Cleanup at the end
+
+1. `POST /api/zoom/audio {"enabled":false}`, and check that `INFO 2` no longer lists 9277.
+2. Stop `highascg-info-poll`.
+3. Delete SOAK cams.
+4. Relaunch the GUI plain.
+5. PGM = TŁO BAZWE.
+
+## Follow-ups
+
+- The return must not survive a node restart unattended. Tie it to a running Zoom session, or do not `restore()` it at
+  boot. Fix after the soak, whatever the result.
+- Fix the consumer args: drop the stray `-vn` value and the unused `-ar`.
