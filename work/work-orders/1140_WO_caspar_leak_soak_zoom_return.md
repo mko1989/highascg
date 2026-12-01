@@ -98,6 +98,20 @@ The owner asked (01.12) for a soak with the Zoom output on.
   - Threads swing 267–537 with the looks on air (SOAK cams vs HAP looks), with no upward trend. The consumer is
     attached, the same feeder `pw-cat` 109150 is running, and Zoom audio reports no error. GUI looks normal: SOAK cams
     (3 DeckLinks) on PGM, PGRP27 on PRV.
+- **01.12 22:17 (10.2 h; arm B 6.3 h).**
+  - Driver: 782 actions, 322 takes, still 1 error. No new event types. Caspar pid 109892.
+  - **Arm B continues with no leak.**
+
+    | Hour (CET) | RSS min–max (MB) | anon floor (MB) | note |
+    |---|---|---|---|
+    | 19 | 5928–6827 | 2552 | |
+    | 20 | 5687–6651 | 2295 | |
+    | 21 | 5611–6876 | 2219 | |
+    | 22 | 6683–6770 | 3291 | quiet block, qr held on PGM and FastTrack on PRV |
+
+    The 19:17 "anon floor +0.1 GB/h" did not continue: it is back to 2.2 GB, the arm-A level.
+  - The poller sent 22 621 `INFO 2` in 377 min, 0 errors, max mean reply 6 ms. The consumer is attached, the same
+    feeder `pw-cat` 109150 is running, Zoom audio reports no error, and the GUI looks normal.
 
 ## Cleanup at the end
 
