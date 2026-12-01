@@ -79,6 +79,25 @@ The owner asked (01.12) for a soak with the Zoom output on.
   - **Arm B running.** `info-poll-start` came at 16:00:00. Since then 60/min, 0 errors, mean reply 3 ms. Caspar's log
     has 1089 `INFO 2` in the 16:xx hour so far. The consumer is still attached, the feeder `pw-cat` (pid 109150) is
     the same process, and `/api/zoom/audio` reports no error. The GUI looks normal (TŁO BAZWE on PGM, FastTrack on PRV).
+- **01.12 19:17 (7.2 h; arm B 3.3 h).**
+  - Driver: 662 actions, 270 takes, 1 error. The error is `no look card "SOAK cams" on screen` at 18:44, the same
+    single miss WO-1135 had; the deck had scrolled. 4 DeckLink STARTs, and all three inputs have `has_signal true`. No
+    new bursts or valves. Caspar pid 109892.
+  - **Arm B (Zoom return + 1 Hz `INFO 2`): no leak.**
+
+    | Hour (CET) | RSS min–max (MB) | anon floor (MB) |
+    |---|---|---|
+    | 17 | 5689–6790 | 2321 |
+    | 18 | 5736–6659 | 2367 |
+    | 19 | 5961–6674 | 2585 |
+
+    The poller sent 11 821 `INFO 2` in 197 min with 0 errors, max mean reply 5 ms. Caspar's log has 3831/3948/3850
+    `INFO 2` per hour for 17:00–19:59 CET, the show-day 3600/h plus node's own checks.
+  - The anon floor drifts up ~0.1 GB/h since 14:00 (2135 → 2585 MB). That is two orders below the show-day rate. Watch
+    whether it keeps going.
+  - Threads swing 267–537 with the looks on air (SOAK cams vs HAP looks), with no upward trend. The consumer is
+    attached, the same feeder `pw-cat` 109150 is running, and Zoom audio reports no error. GUI looks normal: SOAK cams
+    (3 DeckLinks) on PGM, PGRP27 on PRV.
 
 ## Cleanup at the end
 
