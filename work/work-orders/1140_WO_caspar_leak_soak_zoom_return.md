@@ -62,6 +62,23 @@ The owner asked (01.12) for a soak with the Zoom output on.
     - smaps 12:13→13:13: anon +684 MB, nvidiactl +77 MB.
   - Far below the show-day ~8 GB/h. Anon is worth watching: it went up and down with the looks on air, so it is not
     yet a slope.
+- **01.12 16:17 (4.2 h: arm A complete, arm B 17 min).**
+  - Driver: 342 actions, 131 takes, 0 errors, 3 DeckLink STARTs. No new bursts, valves or GUI relaunches. Caspar pid
+    109892 throughout.
+  - **Arm A (12:03–16:00, Zoom return only): no leak.**
+
+    | Hour (CET) | RSS min–max (MB) | anon floor (MB) |
+    |---|---|---|
+    | 13 | 5250–6305 | 2217 |
+    | 14 | 5214–6441 | 2137 |
+    | 15 | 5337–6422 | 2135 |
+    | 16 | 5526–6361 | 2325 |
+
+    The hourly maximum holds at 6.3–6.4 GB. Anon moves with the looks on air; its floor is flat. The 13:17 "+684 MB
+    anon" was not a slope.
+  - **Arm B running.** `info-poll-start` came at 16:00:00. Since then 60/min, 0 errors, mean reply 3 ms. Caspar's log
+    has 1089 `INFO 2` in the 16:xx hour so far. The consumer is still attached, the feeder `pw-cat` (pid 109150) is
+    the same process, and `/api/zoom/audio` reports no error. The GUI looks normal (TŁO BAZWE on PGM, FastTrack on PRV).
 
 ## Cleanup at the end
 
