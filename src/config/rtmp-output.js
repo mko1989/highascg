@@ -52,11 +52,12 @@ function buildRtmpFfmpegConsumersForChannel(config, casparChannel) {
 			audioCodec: audioMode === 'none' || audioMode === 'off' ? 'none' : 'aac',
 			audioBitrateKbps: abr,
 		})
-		const args = `${ffmpegTail} ${url}`
+		/* WO-1143: Caspar's <ffmpeg> consumer writes to <path>; the URL used to ride at the end of <args> with
+		 * <path>-</path>, so Caspar would have opened a file named "-" and ignored the URL. */
 		xml += `
                 <ffmpeg>
-                    <path>-</path>
-                    <args>${escapeXml(args)}</args>
+                    <path>${escapeXml(url)}</path>
+                    <args>${escapeXml(ffmpegTail)}</args>
                 </ffmpeg>`
 	}
 	return xml

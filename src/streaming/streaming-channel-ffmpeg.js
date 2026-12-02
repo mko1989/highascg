@@ -24,21 +24,24 @@ const { joinRtmpServerUrlAndStreamKey } = require('../config/rtmp-url')
  * @param {string} [programLayout] - 'stereo' | '4ch' | '8ch' | '16ch' (i.e. `screen_N_audio_layout` id)
  * @param {string} [audioSourcePair] - 'all' | '1+2' | '3+4' | '5+6' | '7+8' (default: 'all')
  * @param {(msg: string, context?: object) => void} [logWarn] - optional warn logger
- * @returns {{ filterA: string[], ac: number | null }}
+ * WO-1143: ONE filter. Caspar keeps consumer options in a map, so of two `-filter:a` only the last ever applied
+ * (box 02.12: `pan` first + `aresample` second → aac "Unsupported channel layout 9.1.6"); the old leading
+ * `aresample=48000` (channel is 48 kHz) and the `-ac 2` (no `:a` suffix, never read) are gone.
+ * @returns {{ filterA: string[] }}
  */
 function buildAudioDownmixFilterChain(programLayout, audioSourcePair, logWarn) {
 	const layout = String(programLayout || 'stereo').toLowerCase()
 	const channels = layout === '16ch' ? 16 : layout === '8ch' ? 8 : layout === '4ch' ? 4 : 2
 	if (channels <= 2) {
-		return { filterA: ['aresample=48000', 'aformat=channel_layouts=stereo'], ac: null }
+		return { filterA: ['aformat=channel_layouts=stereo'] }
 	}
 	const pair = String(audioSourcePair || 'all').trim().toLowerCase()
 	if (!pair || pair === 'all') {
-		return { filterA: ['aresample=48000', 'pan=stereo|c0=c0|c1=c1'], ac: 2 }
+		return { filterA: ['pan=stereo|c0=c0|c1=c1'] }
 	}
 	const match = String(pair).match(/^(\d+)\+(\d+)$/)
 	if (!match) {
-		return { filterA: ['aresample=48000', 'pan=stereo|c0=c0|c1=c1'], ac: 2 }
+		return { filterA: ['pan=stereo|c0=c0|c1=c1'] }
 	}
 	const ch0 = Number(match[1]) - 1
 	const ch1 = Number(match[2]) - 1
@@ -49,19 +52,40 @@ function buildAudioDownmixFilterChain(programLayout, audioSourcePair, logWarn) {
 				channels,
 			})
 		}
-		return { filterA: ['aresample=48000', 'pan=stereo|c0=c0|c1=c1'], ac: 2 }
+		return { filterA: ['pan=stereo|c0=c0|c1=c1'] }
 	}
 	if (ch0 === ch1) {
-		return { filterA: ['aresample=48000', 'pan=stereo|c0=c0|c1=c1'], ac: 2 }
+		return { filterA: ['pan=stereo|c0=c0|c1=c1'] }
 	}
-	return { filterA: [`aresample=48000`, `pan=stereo|c0=c${ch0}|c1=c${ch1}`], ac: 2 }
+	return { filterA: [`pan=stereo|c0=c${ch0}|c1=c${ch1}`] }
+}
+
+/** Silence on both channels: Caspar cannot leave the audio stream out (see casparAudioArgs). */
+const SILENT_STEREO_FILTER = 'pan=stereo|c0=0*c0|c1=0*c1'
+
+/**
+ * WO-1143: the audio part of a Caspar FILE / STREAM consumer (RTMP / SRT stream and record share it).
+ * - Caspar always adds an audio stream when the container has a default audio codec (flv, mp4, mpegts …), and `-an`
+ *   is not an option it reads: it swallowed the next token (`-format`, so streams never started) or was ignored
+ *   (record: the default aac got the 16-ch layout and threw — no file, yet 202 ADD OK). So 'none' = a silent stereo
+ *   aac track (box: −91 dB).
+ * - 'copy' has nothing to copy: Caspar hands the encoder mixed PCM, and `-codec:a copy` is no encoder (threw at
+ *   ffmpeg_consumer.cpp:142). It is encoded like 'aac'.
+ * @param {{ audioCodec?: string, audioBitrateKbps?: number, programLayout?: string, audioSourcePair?: string, logWarn?: Function }} [opts]
+ * @returns {string}
+ */
+function casparAudioArgs(opts = {}) {
+	if (String(opts.audioCodec || 'aac').toLowerCase() === 'none') return `-filter:a ${SILENT_STEREO_FILTER} -codec:a aac -b:a 32k`
+	const abrRaw = parseInt(String(opts.audioBitrateKbps ?? ''), 10)
+	const abr = Number.isFinite(abrRaw) ? Math.max(32, abrRaw) : 128
+	const { filterA } = buildAudioDownmixFilterChain(opts.programLayout, opts.audioSourcePair, opts.logWarn)
+	return `-filter:a ${filterA[0]} -codec:a aac -b:a ${abr}k`
 }
 
 /**
  * FFmpeg args for Caspar `ADD ch-N STREAM <rtmp_url> <args>` — output URL is first token.
  * Caspar’s ffmpeg map uses **`-name:stream`**-style options; **`-f`** / **`-c:v`** are not forwarded —
- * use **`-format`** and **`-codec:v`** (see `caspar-ffmpeg-setup.js`). Comma-joined **`-filter:a`** tokens
- * have caused `400 COMMAND_UNKNOWN_DATA` on some builds, so we chain two **`-filter:a`** passes.
+ * use **`-format`** and **`-codec:v`** (see `caspar-ffmpeg-setup.js`). Audio: casparAudioArgs (one `-filter:a`).
  *
  * YouTube RTMP requires H.264 in FLV with regular keyframes — always libx264 here (never HEVC).
  */
@@ -87,18 +111,8 @@ function buildStreamingRtmpFfmpegArgs(quality, opts = {}) {
 	const minKeyint = Math.max(1, Math.floor(fps))
 	const x264opts = `min-keyint=${minKeyint}:scenecut=0:repeat-headers=1`
 
-	const audioCodec = String(opts.audioCodec || 'aac').toLowerCase()
-	const abrRaw = parseInt(String(opts.audioBitrateKbps ?? ''), 10)
-	const abr = Number.isFinite(abrRaw) ? Math.max(32, abrRaw) : 128
-	// WO-172 T172.5: layout-aware downmix — stereo program buses (the default when `programLayout`
-	// is unset) produce the exact same filter chain as before this WO.
-	// WO-249 T249.2: pass audioSourcePair for pair selection on multichannel buses.
-	const { filterA, ac } = buildAudioDownmixFilterChain(opts.programLayout, opts.audioSourcePair, opts.logWarn)
-	const filterArgsStr = filterA.map((f) => `-filter:a ${f}`).join(' ')
-	const acArg = ac != null ? ` -ac ${ac}` : ''
-	let audioPart = `${filterArgsStr}${acArg} -codec:a aac -b:a ${abr}k`
-	if (audioCodec === 'copy') audioPart = '-codec:a copy'
-	if (audioCodec === 'none') audioPart = '-an'
+	// WO-172 T172.5 / WO-249 T249.2: layout- and pair-aware downmix; WO-1143: none / copy (casparAudioArgs)
+	const audioPart = casparAudioArgs(opts)
 
 	// WO-1026: no leading `-format mpegts -i -` — Caspar keeps the LAST -format (options map) and has no input option,
 	// so that prefix only produced a `Unused option i=-` warning on every stream start.
@@ -191,4 +205,5 @@ module.exports = {
 	buildStreamingSrtAddParams,
 	SRT_PASSPHRASE_INVALID,
 	buildAudioDownmixFilterChain,
+	casparAudioArgs,
 }

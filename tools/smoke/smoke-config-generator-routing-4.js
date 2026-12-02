@@ -43,7 +43,8 @@ test('WO-297: stream consumer carries an audio codec and an explicit pan for the
 	assert.doesNotMatch(argsAll, /(^|\s)-an(\s|$)/, 'stream must not be muted')
 	assert.doesNotMatch(argsAll, /-map\b/, 'no video-only -map may reach the consumer')
 	assert.match(argsAll, /-filter:a pan=stereo\|c0=c0\|c1=c1/, 'discrete bus needs an explicit pan, not a blind stereo remix')
-	assert.match(argsAll, /-ac 2/, 'downmixed bus declares 2 channels')
+	assert.doesNotMatch(argsAll, /(^|\s)-ac\s/, 'WO-1143: -ac (no :a suffix) is never read by Caspar — the pan makes it 2 channels')
+	assert.equal((argsAll.match(/-filter:a /g) || []).length, 1, 'WO-1143: one -filter:a (Caspar keeps only the last)')
 
 	const argsPair = buildStreamingRtmpFfmpegArgs('medium', { programLayout, audioSourcePair: '3+4' })
 	assert.match(argsPair, /-filter:a pan=stereo\|c0=c2\|c1=c3/, 'configured audioSourcePair selects that pair')
@@ -82,7 +83,7 @@ test('WO-297: a genuinely stereo program bus is unchanged (on-air stream stays b
 	assert.equal(resolveSourceProgramAudioLayout(bare, 'program_2'), 'stereo', 'uncabled stereo PGM 2 stays stereo')
 
 	const args = buildStreamingRtmpFfmpegArgs('medium', { programLayout: 'stereo', audioSourcePair: 'all' })
-	assert.match(args, /-filter:a aresample=48000 -filter:a aformat=channel_layouts=stereo -codec:a aac/, 'stereo arg string is unchanged')
+	assert.match(args, /-filter:a aformat=channel_layouts=stereo -codec:a aac/, 'stereo bus: one aformat downmix (WO-1143)')
 	assert.doesNotMatch(args, /pan=/, 'stereo bus emits no pan')
 	assert.doesNotMatch(args, /-ac /, 'stereo bus emits no -ac')
 })

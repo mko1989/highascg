@@ -74,9 +74,8 @@ function buildComposeFfmpegFilterChain(opts = {}) {
 
 /**
  * Caspar ADD FILE → image2 (direct JPG on disk).
- * T201.4: Include `-r <fps>` to limit output frame rate of the image2 muxer.
- * The filter chain fps and output `-r` work together: filter fps=N processes frames at N,
- * then `-r` rate-limits the image2 muxer output (which has -update 1).
+ * The filter chain's fps=N sets the JPEG rate. WO-1143: the T201.4 `-r <fps>` was never read by Caspar's consumer
+ * (box: "Unused option r=2"), so it is gone; quality is -qmin/-qmax (`-q:v` is not a codec option).
  * @param {object} [composePreview]
  * @returns {string}
  */
@@ -86,8 +85,7 @@ function buildComposeFfmpegConsumerArgs(composePreview = {}) {
 		resolutionScale: composePreview.resolutionScale,
 	})
 	const q = clampJpegQuality(composePreview.jpegQuality, 10)
-	const fps = clampComposePreviewFps(composePreview.fps, 2)
-	return `-filter:v ${filter} -codec:v mjpeg -qmin:v ${q} -qmax:v ${q} -r ${fps} -format image2 -update 1`
+	return `-filter:v ${filter} -codec:v mjpeg -qmin:v ${q} -qmax:v ${q} -format image2 -update 1`
 }
 
 /**

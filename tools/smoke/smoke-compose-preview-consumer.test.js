@@ -40,7 +40,8 @@ describe('compose-preview-consumer', () => {
 			},
 			2,
 		)
-		assert.match(params, /-r 25/, 'includes -r with fps')
+		assert.match(params, /fps=25/, 'fps rides in the filter chain')
+		assert.doesNotMatch(params, /(^|\s)-r\s/, 'WO-1143: Caspar never read -r (Unused option r=…)')
 	})
 
 	it('uses fixed consumer index 701 for direct FILE', () => {

@@ -4,7 +4,7 @@ const { resolveOutputSourceToChannel } = require('../config/output-source-name')
 
 const path = require('path')
 const { getChannelMap } = require('../config/routing')
-const { buildAudioDownmixFilterChain } = require('../streaming/streaming-channel-ffmpeg')
+const { casparAudioArgs } = require('../streaming/streaming-channel-ffmpeg')
 const { destinationAudioLayoutsByMain, destinationsFromConfig } = require('../config/screen-destinations')
 const { normalizeProgramLayout, maxProgramLayout } = require('../config/audio-channel-layouts')
 const { portAudioOutputId } = require('../config/portaudio-output')
@@ -105,20 +105,9 @@ function recordFfmpegArgs(opts = {}) {
 		`-tune:v zerolatency`,
 		`-filter:v format=yuv420p`,
 	].join(' ')
-	const audioCodec = String(opts.audioCodec || 'aac').toLowerCase()
-	if (audioCodec === 'none') return `${video} -an`
-	if (audioCodec === 'copy') return `${video} -codec:a copy`
-	// WO-172 T172.4: was a single comma-joined `-filter:a aresample=48000,aformat=...` — the exact
-	// syntax documented (src/streaming/streaming-channel-ffmpeg.js) as causing `400
-	// COMMAND_UNKNOWN_DATA` on some Caspar builds. Now the same chained two-pass form RTMP uses.
-	// T172.5: layout-aware — stereo (default) is byte-identical to the prior chained form.
-	// WO-249 T249.2: pass audioSourcePair for pair selection on multichannel buses.
-	const { filterA, ac } = buildAudioDownmixFilterChain(opts.programLayout, opts.audioSourcePair, opts.logWarn)
-	const filterArgsStr = filterA.map((f) => `-filter:a ${f}`).join(' ')
-	const acArg = ac != null ? ` -ac ${ac}` : ''
-	const abrRaw = parseInt(String(opts.audioBitrateKbps ?? ''), 10)
-	const abr = Number.isFinite(abrRaw) ? Math.max(32, abrRaw) : 128
-	return [video, filterArgsStr + acArg, `-codec:a aac`, `-b:a ${abr}k`].join(' ')
+	// WO-172 T172.4/T172.5, WO-249 T249.2: layout- and pair-aware downmix; WO-1143: one -filter:a, none = silent
+	// track, copy = aac (Caspar ignores -an and has no "copy" encoder) — see casparAudioArgs
+	return `${video} ${casparAudioArgs(opts)}`
 }
 
 function resolveStreamOutputConfig(config, outputId) {

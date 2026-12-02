@@ -54,17 +54,17 @@ describe('compose-preview-ffmpeg-args', () => {
 		assert.doesNotMatch(args, /format=yuv420p/)
 	})
 
-	it('buildComposeFfmpegConsumerArgs includes -r to limit image2 output fps (T201.4)', () => {
+	it('buildComposeFfmpegConsumerArgs limits fps in the filter chain, no -r (T201.4 → WO-1143: Caspar ignored -r)', () => {
 		const args = buildComposeFfmpegConsumerArgs({ fps: 25, resolutionScale: 'half', jpegQuality: 10 })
-		assert.match(args, /-r 25/, 'includes -r with configured fps')
+		assert.doesNotMatch(args, /(^|\s)-r\s/, 'no -r (box: Unused option r=2)')
 		assert.match(args, /fps=25/, 'filter chain also uses fps')
 	})
 
-	it('buildComposeFfmpegConsumerArgs -r respects fps clamping', () => {
+	it('buildComposeFfmpegConsumerArgs fps filter respects clamping', () => {
 		const argsLow = buildComposeFfmpegConsumerArgs({ fps: 0, resolutionScale: 'half', jpegQuality: 10 })
-		assert.match(argsLow, /-r 1/, 'clamps low fps to 1')
+		assert.match(argsLow, /fps=1 /, 'clamps low fps to 1')
 		const argsHigh = buildComposeFfmpegConsumerArgs({ fps: 99, resolutionScale: 'half', jpegQuality: 10 })
-		assert.match(argsHigh, /-r 30/, 'clamps high fps to 30')
+		assert.match(argsHigh, /fps=30 /, 'clamps high fps to 30')
 	})
 
 	it('buildComposePreviewFfmpegConsumerXml embeds path when static config enabled', () => {

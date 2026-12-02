@@ -14,33 +14,29 @@ async function testBuildAudioDownmixMatrix() {
 
 	// Stereo layout → no pan
 	const stereo1 = buildAudioDownmixFilterChain('stereo', 'all')
-	assert.strictEqual(stereo1.ac, null, 'stereo layout: ac is null')
+	assert.strictEqual(stereo1.filterA.length, 1, 'WO-1143: one filter (Caspar keeps only the last -filter:a)')
 	assert.ok(/aformat=channel_layouts=stereo/.test(stereo1.filterA.join(' ')), 'stereo layout: aformat filter')
 
 	const stereo2 = buildAudioDownmixFilterChain('stereo', '3+4')
-	assert.strictEqual(stereo2.ac, null, 'stereo with pair selection: ac is null')
 	assert.ok(/aformat=channel_layouts=stereo/.test(stereo2.filterA.join(' ')), 'stereo with pair selection: aformat filter (no pan)')
 
 	// 8ch + 'all' → c0/c1
 	const eight1 = buildAudioDownmixFilterChain('8ch', 'all')
-	assert.strictEqual(eight1.ac, 2, '8ch + all: ac is 2')
+	assert.deepStrictEqual(eight1.filterA, ['pan=stereo|c0=c0|c1=c1'], '8ch + all: pan only (WO-1143)')
 	assert.ok(/pan=stereo\|c0=c0\|c1=c1/.test(eight1.filterA.join(' ')), '8ch + all: uses c0/c1')
 
 	// 8ch + '3+4' → c2/c3
 	const eight2 = buildAudioDownmixFilterChain('8ch', '3+4')
-	assert.strictEqual(eight2.ac, 2, '8ch + 3+4: ac is 2')
 	assert.ok(/pan=stereo\|c0=c2\|c1=c3/.test(eight2.filterA.join(' ')), '8ch + 3+4: uses c2/c3')
 
 	// 8ch + '7+8' → c6/c7
 	const eight3 = buildAudioDownmixFilterChain('8ch', '7+8')
-	assert.strictEqual(eight3.ac, 2, '8ch + 7+8: ac is 2')
 	assert.ok(/pan=stereo\|c0=c6\|c1=c7/.test(eight3.filterA.join(' ')), '8ch + 7+8: uses c6/c7')
 
 	// 4ch + '5+6' → warn+fallback c0/c1
 	const warnLogs = []
 	const logWarn = (msg, ctx) => warnLogs.push({ msg, ctx })
 	const four1 = buildAudioDownmixFilterChain('4ch', '5+6', logWarn)
-	assert.strictEqual(four1.ac, 2, '4ch + 5+6: ac is 2 (fallback)')
 	assert.ok(/pan=stereo\|c0=c0\|c1=c1/.test(four1.filterA.join(' ')), '4ch + 5+6: falls back to c0/c1')
 	assert.strictEqual(warnLogs.length, 1, '4ch + 5+6: logs warning')
 	assert.ok(/exceeds resolved layout channel count/.test(warnLogs[0].msg), '4ch + 5+6: warn message mentions channel count')
