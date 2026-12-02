@@ -57,6 +57,7 @@ function rig() {
 	const feeds = () => [{ id: 'pgm:1', label: 'Screen 1 program (ch 2)', channel: 2 }]
 	const za = createZoomAudio({
 		exec, spawn, fs, timers, feeds,
+		zoomRunning: async () => true, // WO-1141: the return exists only while the Zoom client runs
 		createSocket: () => sock,
 		getAmcp: () => amcp,
 		dir: '/x/zdir', runtimeBase: '/x', stateFile: '/x/state.json',

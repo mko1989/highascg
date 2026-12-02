@@ -71,4 +71,14 @@ async function prepareZoomAppLaunch(action, ctx, deps = {}) {
 	return zoomClientEnv(audioEnv)
 }
 
-module.exports = { zoomClientEnv, isZoomBin, prepareZoomAppLaunch, userScopeArgv }
+/** WO-1141: true while the Zoom desktop client runs (`pgrep -x zoom`, the test zoom-session.js uses). */
+async function zoomClientRunning() {
+	try {
+		const { stdout } = await require('util').promisify(require('child_process').execFile)('pgrep', ['-x', 'zoom'], { timeout: 3000 })
+		return stdout.trim().length > 0
+	} catch {
+		return false
+	}
+}
+
+module.exports = { zoomClientEnv, isZoomBin, prepareZoomAppLaunch, userScopeArgv, zoomClientRunning }

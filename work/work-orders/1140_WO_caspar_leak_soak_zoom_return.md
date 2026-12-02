@@ -1,6 +1,6 @@
 # WO-1140 — Caspar leak soak with the Zoom return on PGM (Zoom STREAM consumer, then plus the 1 Hz INFO)
 **Area:** audio, amcp
-**Status: IN PROGRESS (soak 01.12 12:03 → 03.12 10:00, extended by the owner 02.12)**
+**Status: DONE (02.12: ~20 h with the Zoom return on PGM, ~15 h of it with the 1 Hz INFO 2; no leak; ended early when the owner's project load restarted Caspar; fix in WO-1141)**
 
 Follow-up of [WO-1137](./1137_WO_caspar_leak_gui_soak_visuals_shm.md). Three soaks (WO-1133/1135/1137, ~150 h) never
 reproduced the show-day leak. The Caspar logs show the Zoom bridge ran on every leak day and in none of the soaks:
@@ -169,6 +169,23 @@ The owner asked (01.12) for a soak with the Zoom output on.
   - The run-1 driver unit peaked at 975 MB of memory over 18.7 h (WO-1137: 85 MB over 22 h). A driver-side growth,
     perhaps the error streak's retries; not Caspar. Watch it in run 2 (`systemctl --user status highascg-gui-soak`).
 
+## Result (02.12)
+
+- **The soak ended early, at about 07:05 CET 02.12.** The owner loaded `gutmanny_26`, and the load restarted Caspar
+  (pid 109892 → 1136745, new channel layout). A soak on the new process would be a different test, so it was stopped
+  there (owner: "it doesnt make sense to run the soak now as ive restarted the caspar").
+- **Totals:** run 1 18.7 h (1268 actions, 521 takes, 113 errors, `<out>/status-run1.json`) + run 2 ~1.7 h (69 actions,
+  31 takes, 0 errors), all on Caspar pid 109892.
+  - Arm A (Zoom return only): 4 h.
+  - Arm B (Zoom return + 1 Hz `INFO 2` through node): ~15 h, ~50k INFO, 0 poll errors.
+- **No leak in either arm.** Hourly Caspar RSS maxima stayed 6.3–7.0 GB; anon floor 2.1–2.7 GB (samples.csv).
+  Show days: +15–30 GB within 2–4 h.
+- So neither the Zoom STREAM consumer with its feeder reading nor the show-day INFO rate reproduces the leak on its own,
+  on this build, with this content. The trigger is still unknown.
+- **What WO-1141 fixes anyway.** The return should not have been on at all on days without a call, and its
+  feed check still sent ~200 `INFO 2`/h in arm A (393 in 2 h, Caspar log). WO-1141 ties the return to a running Zoom
+  client and cuts the check to one INFO, only when the answer can change.
+
 ## Cleanup at the end
 
 1. Stop `highascg-soak-errshot`. `POST /api/zoom/audio {"enabled":false}`, and check that `INFO 2` no longer lists 9277.
@@ -177,8 +194,19 @@ The owner asked (01.12) for a soak with the Zoom output on.
 4. Relaunch the GUI plain.
 5. PGM = TŁO BAZWE.
 
+Done 02.12 ~07:30:
+- `ended` event written;
+- `highascg-soak-errshot`, `highascg-info-poll` and `highascg-gui-soak` stopped;
+- Zoom audio `{"enabled":false}`: no 9277 on ch 2, no pw-cat;
+- GUI relaunched plain;
+- cron check-ins cancelled.
+
+Not done:
+- Step 3: the SOAK cams look stays in the inactive `90c_pgrp_hilton_wawer` project. The owner is working in
+  `gutmanny_26`; delete it when 90c is next loaded.
+- Step 5: not applicable, since the owner's project is on air.
+
 ## Follow-ups
 
-- The return must not survive a node restart unattended. Tie it to a running Zoom session, or do not `restore()` it at
-  boot. Fix after the soak, whatever the result.
-- Fix the consumer args: drop the stray `-vn` value and the unused `-ar`.
+- Both done in [WO-1141](./1141_WO_zoom_return_only_while_zoom_runs.md): the return exists only while the Zoom client
+  runs; the consumer args were fixed.

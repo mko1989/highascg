@@ -1,6 +1,6 @@
 # Work-order index (generated — `node tools/wo/build-index.js`, do not edit)
 
-1040 live WOs (34 open, 165 in progress, 841 done) and 51 deprecated. Line: `- <WO> <STATUS> [<area>+<other areas>] <title> → <file>`; paths are
+1041 live WOs (34 open, 164 in progress, 843 done) and 51 deprecated. Line: `- <WO> <STATUS> [<area>+<other areas>] <title> → <file>`; paths are
 relative to `work/work-orders/`. Search it instead of the WO files: `rg -i "<keyword>" work/work-orders/INDEX.md`;
 not done: `rg " (OPEN|IN PROGRESS) " work/work-orders/INDEX.md`; one area: `rg "\[audio" …`. Then open the file.
 Deprecated WOs live in `deprecated/` and are NOT a source of truth — follow the successor named in their status.
@@ -244,7 +244,7 @@ Deprecated WOs live in `deprecated/` and are NOT a source of truth — follow th
 - 1135 DONE [caspar-build+engine,video-io,godot-client] Caspar memory leak: 85 h soak driven through the operator GUI, SDI cameras on D… → 1135_WO_caspar_leak_gui_soak_sdi_cams.md
 - 1137 DONE [caspar-build+godot-client,engine] Caspar memory leak: 24 h harder GUI soak with Visuals shm rings routed to Caspa… → 1137_WO_caspar_leak_gui_soak_visuals_shm.md
 
-## audio — Audio routing, devices, meters (56)
+## audio — Audio routing, devices, meters (57)
 
 - 06 DONE [audio] Multi-Channel Audio Playout Architecture (CasparCG on Ubuntu) → 06_WO_AUDIO_PLAYOUT.md
 - 16 DONE [audio] Yamaha DM3 Audio Integration → 16_WO_YAMAHA_DM3_AUDIO_INTEGRATION.md
@@ -301,7 +301,8 @@ Deprecated WOs live in `deprecated/` and are NOT a source of truth — follow th
 - 1058 DONE [audio+engine] LTC out to ALSA re-located ~3×/s (never ran clean); stuck 2 frames behind after… → 1058_WO_ltc_out_relocates_constantly.md
 - 1071 DONE [audio] Live audio input dead after the USB interface re-enumerated; could not be resta… → 1071_WO_live_audio_input_follows_usb_card.md
 - 1092 DONE [audio+engine,godot-client] LTC out: on time at the card, real settings, LTC on its own channel (pair) of a… → 1092_WO_ltc_out_settings_and_channel_pair.md
-- 1140 IN PROGRESS [audio+amcp] Caspar leak soak with the Zoom return on PGM (Zoom STREAM consumer, then plus t… → 1140_WO_caspar_leak_soak_zoom_return.md
+- 1140 DONE [audio+amcp] Caspar leak soak with the Zoom return on PGM (Zoom STREAM consumer, then plus t… → 1140_WO_caspar_leak_soak_zoom_return.md
+- 1141 DONE [audio+amcp] Zoom return feed only while the Zoom client runs; one INFO per check; consumer… → 1141_WO_zoom_return_only_while_zoom_runs.md
 
 ## video-io — DeckLink, NDI, v4l2, virtual camera, recording (37)
 

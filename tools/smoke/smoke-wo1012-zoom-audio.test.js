@@ -58,7 +58,7 @@ test('config names only our nodes and the private socket', () => {
 	assert.ok(!/alsa|default\.audio/i.test(c), 'no hardware, no default sink/source')
 })
 
-function rig({ amcpInfo = () => '', contentSig, casparEpoch, now } = {}) {
+function rig({ amcpInfo = () => '', contentSig, casparEpoch, now, zoom = { up: true } } = {}) {
 	const calls = []
 	const spawns = []
 	let up = false
@@ -110,7 +110,7 @@ function rig({ amcpInfo = () => '', contentSig, casparEpoch, now } = {}) {
 	const feeds = () => [{ id: 'pgm:1', label: 'Screen 1 program (ch 2)', channel: 2 }, { id: 'prv:1', label: 'Screen 1 preview (ch 3)', channel: 3 }]
 	const ticks = []
 	const timers = { setInterval: (fn) => (ticks.push(fn), { unref() {} }), clearInterval: () => {} }
-	const za = createZoomAudio({ exec, spawn, fs, createSocket: () => sock, timers, getAmcp: () => amcp, feeds, contentSig, casparEpoch, now, dir: '/x/zdir', runtimeBase: '/x', stateFile: '/x/state.json' })
+	const za = createZoomAudio({ exec, spawn, fs, createSocket: () => sock, timers, getAmcp: () => amcp, feeds, contentSig, casparEpoch, now, zoomRunning: async () => zoom.up, dir: '/x/zdir', runtimeBase: '/x', stateFile: '/x/state.json' })
 	return { za, calls, spawns, raw, files, sock, ticks, infos, isUp: () => up }
 }
 
@@ -131,7 +131,8 @@ test('enable: daemon, bridges, links and the AMCP consumer; idempotent; disable 
 	assert.ok(r.calls.some((c) => c[0] === 'pw-cli' && c[1] === 's' && c[3] === 'PortConfig' && c[2] === '10'))
 	assert.ok(r.calls.some((c) => c[0] === 'pw-link' && c[1] === '200' && c[2] === '100'))
 	assert.strictEqual(r.raw.length, 1)
-	assert.match(r.raw[0], /^ADD 2-9277 STREAM udp:\/\/127\.0\.0\.1:52232/)
+	// WO-1141: no `-vn` (it ate `-codec:a` as its value) and no `-ar` (Caspar logged both as unused options)
+	assert.strictEqual(r.raw[0], 'ADD 2-9277 STREAM udp://127.0.0.1:52232?pkt_size=1316 -codec:a pcm_s16le -filter:a pan=stereo|c0=c0|c1=c1 -format s16le')
 	assert.ok(!r.calls.some((c) => /pactl|default/.test(c.join(' '))), 'no default sink/source commands')
 	const n = r.spawns.length
 	await r.za.apply({ enabled: true })
@@ -215,11 +216,69 @@ test('steady state costs Caspar nothing: the tick asks INFO only on a feed, conn
 	assert.strictEqual(asked(), 0, 'a status GET rides the same gate')
 })
 
+test('WO-1141: no Zoom client, no Caspar side: no consumer, no feeder, no INFO; it follows Zoom starting and quitting', async () => {
+	const zoom = { up: false }
+	let t = 1000
+	const r = rig({ zoom, contentSig: () => '2:10=a.mov', casparEpoch: () => 1, now: () => t })
+	let s = await r.za.apply({ enabled: true, feed: 'pgm:1' })
+	assert.ok(!r.raw.some((c) => c.startsWith('ADD')), 'enabled + feed, but Zoom is not running: no consumer')
+	assert.ok(!r.spawns.some((p) => p.bin === 'pw-cat' && p.args.includes('--playback')), 'no return feeder')
+	assert.strictEqual(s.zoomRunning, false)
+	assert.match(s.note, /only while the Zoom client runs/)
+	r.infos.length = 0
+	for (let i = 0; i < 40; i++) {
+		t += 2000
+		await r.ticks[0]()
+	}
+	await r.za.status()
+	assert.strictEqual(r.infos.length, 0, '80 s of ticks and a status GET with Zoom off: no INFO at all (no backstop either)')
+	zoom.up = true
+	await r.ticks[0]()
+	assert.strictEqual(r.raw.filter((c) => c.startsWith('ADD 2-9277')).length, 1, 'Zoom started: the return attaches on the next tick')
+	assert.ok(r.spawns.some((p) => p.bin === 'pw-cat' && p.args.includes('--playback')))
+	zoom.up = false
+	await r.ticks[0]()
+	assert.strictEqual(r.raw[r.raw.length - 1], 'REMOVE 2-9277', 'Zoom quit: the return comes off')
+	const feeder = r.spawns.filter((p) => p.bin === 'pw-cat' && p.args.includes('--playback')).pop()
+	assert.ok(feeder.killed.includes('SIGTERM'), 'and its feeder stops')
+	s = await r.za.status()
+	assert.strictEqual(s.enabled, true, 'the operator choice stays, for the next Zoom session')
+})
+
+test('WO-1141: a consumer an earlier node run left on Caspar is removed once while Zoom is off', async () => {
+	const zoom = { up: false }
+	let epoch = 1
+	const r = rig({ zoom, amcpInfo: (c) => (c === 2 ? 'udp://127.0.0.1:52232 port_9277' : ''), casparEpoch: () => epoch })
+	await r.za.apply({ enabled: true, feed: 'pgm:1' })
+	assert.deepStrictEqual(r.raw, ['REMOVE 2-9277'])
+	r.infos.length = 0
+	await r.ticks[0]()
+	await r.ticks[0]()
+	assert.strictEqual(r.infos.length, 0, 'looked for once per Caspar connection, not per tick')
+	epoch += 1
+	await r.ticks[0]()
+	assert.strictEqual(r.infos.length, 1, 'a reconnect looks once more')
+})
+
+test('WO-1141: one INFO per check; the key follows the feed channel and the channels it routes, not every channel', async () => {
+	const asked = []
+	let t = 1000
+	const r = rig({ contentSig: (chs) => (asked.push(chs.join(',')), 'x'), amcpInfo: (c) => (c === 2 ? 'route://5' : ''), casparEpoch: () => 1, now: () => t })
+	await r.za.apply({ enabled: true, feed: 'pgm:1' })
+	assert.deepStrictEqual(r.infos, [2, 5], 'the feed channel once (consumer and mix-minus from the same reply) + the routed channel')
+	r.infos.length = 0
+	t += 2000
+	await r.ticks[0]()
+	assert.strictEqual(asked.pop(), '2,5', 'the signature covers ch 2 and what it routes')
+	assert.strictEqual(r.infos.length, 0)
+})
+
 test('oscContentSignature: clip per layer per channel from OSC; null without OSC', () => {
 	const { oscContentSignature } = require('../../src/zoom/zoom-audio')
 	const snap = { channels: { 2: { layers: { 10: { file: { name: 'a.mov' } }, 11: { type: 'empty' } } }, 7: { layers: { 10: { file: { path: 'udp://127.0.0.1:52233' } } } } } }
 	const ctx = { oscState: { getSnapshot: () => snap } }
 	assert.strictEqual(oscContentSignature(ctx), '2:10=a.mov;7:10=udp://127.0.0.1:52233')
+	assert.strictEqual(oscContentSignature(ctx, [7]), '7:10=udp://127.0.0.1:52233', 'WO-1141: only the channels asked for')
 	assert.strictEqual(oscContentSignature({}), null)
 })
 

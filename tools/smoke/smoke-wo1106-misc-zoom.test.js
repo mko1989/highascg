@@ -133,6 +133,7 @@ function audioRig() {
 	const za = createZoomAudio({
 		exec: async (bin) => ({ stdout: bin === 'pw-dump' ? JSON.stringify(GRAPH) : '' }),
 		spawn, fs, createSocket: () => sock, getAmcp: () => amcp,
+		zoomRunning: async () => true, // WO-1141: the return exists only while the Zoom client runs
 		timers: { setInterval: (fn) => (ticks.push(fn), { unref() {} }), clearInterval: () => {} },
 		feeds: () => [{ id: 'pgm:1', label: 'Screen 1 program (ch 2)', channel: 2 }],
 		dir: '/x/zdir', runtimeBase: '/x', stateFile: '/x/state.json',

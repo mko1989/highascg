@@ -15,6 +15,8 @@
  *   Zoom → HighAsCG: pw-cat records zoom_in's monitor → ffmpeg → mpegts udp://127.0.0.1:52233 (Caspar PLAYs it as audio).
  *   HighAsCG → Zoom: a Caspar STREAM consumer on the chosen feed's channel → raw s16le udp :52232 → pw-cat → zoom_out_feed.
  * Mix-minus: a feed whose channel (or a route:// source of it) plays the Zoom-in URL is refused / removed (echo loop).
+ * WO-1141: the Caspar side (consumer, feeder, every INFO) exists only while the Zoom client runs; "enabled" alone kept
+ * a consumer on PGM through shows with no Zoom (10.–20.11), the feed check polling INFO 2 at 1 Hz until WO-1130.
  *
  * createZoomAudio(deps) takes injectable exec / spawn / fs / dgram / timers / amcp / feeds for the smoke test.
  */
@@ -30,7 +32,7 @@ const { getChannelMap } = require('../config/routing-map')
 const { amcpInfoText } = require('../streaming/caspar-ffmpeg-setup')
 const { buildConf, SINK_IN, SRC_OUT, TAP, FEEDER } = require('./zoom-audio-conf')
 const { wantedLinks, portConfigs, portConfigPod } = require('./zoom-audio-links')
-const { userScopeArgv } = require('./zoom-launch-env')
+const { userScopeArgv, zoomClientRunning } = require('./zoom-launch-env')
 const { oscClipSignatureForChannel } = require('../utils/periodic-sync-osc-info-gate')
 
 const IN_UDP_PORT = 52233
@@ -38,15 +40,16 @@ const OUT_UDP_PORT = 52232
 const IN_URL = `udp://127.0.0.1:${IN_UDP_PORT}`
 const CONSUMER_INDEX = 9277
 const LINK_MS = 2000
-// The feed check asks Caspar (INFO) only when its answer can have changed — feed, Caspar connection or what plays (OSC);
-// this backstop bounds what OSC cannot see (a route:// source swapped under an unchanged layer). Was: 2 INFOs every tick.
+// The feed check asks Caspar (INFO, once) only while Zoom runs and only when its answer can have changed — feed, Caspar
+// connection, Zoom start / quit, or what plays on the feed channel and the channels it routes (OSC); this backstop bounds
+// what OSC cannot see (a route:// source swapped under an unchanged layer). Was: 2 INFOs every tick (WO-1130, WO-1141).
 const FEED_RECHECK_MS = 60000
 // WO-1106 C8: a daemon that cannot start is retried with backoff (2 s doubling to 60 s), and given up after 8 failures
 const RESTART_BACKOFF_MS = 2000
 const RESTART_BACKOFF_CAP_MS = 60000
 const RESTART_MAX_FAILURES = 8
 const addCmd = (ch) =>
-	`ADD ${ch}-${CONSUMER_INDEX} STREAM udp://127.0.0.1:${OUT_UDP_PORT}?pkt_size=1316 -vn -codec:a pcm_s16le -ar 48000 -filter:a pan=stereo|c0=c0|c1=c1 -format s16le`
+	`ADD ${ch}-${CONSUMER_INDEX} STREAM udp://127.0.0.1:${OUT_UDP_PORT}?pkt_size=1316 -codec:a pcm_s16le -filter:a pan=stereo|c0=c0|c1=c1 -format s16le`
 const removeCmd = (ch) => `REMOVE ${ch}-${CONSUMER_INDEX}`
 
 /** Pure: the feeds the return can take — each screen's program and preview channel. */
@@ -80,7 +83,8 @@ function createZoomAudio(deps = {}) {
 	const getAmcp = deps.getAmcp || (() => null)
 	const getConfig = deps.getConfig || (() => ({}))
 	const casparEpoch = deps.casparEpoch || (() => 0) // bumps on every AMCP (re)connect — a restarted Caspar lost the consumer
-	const contentSig = deps.contentSig || (() => null) // what plays on every channel (OSC); null = unknown
+	const contentSig = deps.contentSig || (() => null) // (channels) → what plays on them (OSC); null = unknown
+	const zoomRunning = deps.zoomRunning || zoomClientRunning // WO-1141: the return exists only while Zoom runs
 	const feedsOf = deps.feeds || defaultFeeds
 	const log = deps.log || (() => {})
 	const now = deps.now || Date.now
@@ -96,6 +100,9 @@ function createZoomAudio(deps = {}) {
 	}
 	let feedChannel = null // channel the Caspar consumer sits on
 	let feedChecked = null // { key, at }: the state syncFeed last verified against Caspar
+	let routed = [] // channels the feed routes (route://) at the last check: their content joins the key
+	let swept = null // Caspar epoch whose leftover consumer was looked for while Zoom is off
+	let zoomUp = false // WO-1141: the Zoom client ran at the last check
 	let lastError = ''
 	let note = ''
 	let linkTimer = null
@@ -302,19 +309,20 @@ function createZoomAudio(deps = {}) {
 	}
 
 	/** True when `channel` (or a route:// source of it, two levels) plays the Zoom-in URL — the echo loop. */
-	async function feedHasZoomIn(amcp, channel, depth = 2, seen = new Set()) {
-		if (seen.has(channel)) return false
+	async function feedHasZoomIn(amcp, channel, text, seen, depth = 2) {
 		seen.add(channel)
-		let text
-		try {
-			text = amcpInfoText(await amcp.info(channel))
-		} catch {
-			return false
+		if (text == null) {
+			try {
+				text = amcpInfoText(await amcp.info(channel))
+			} catch {
+				return false
+			}
 		}
 		if (text.includes(`:${IN_UDP_PORT}`)) return true
 		if (depth <= 0) return false
 		for (const m of text.matchAll(/route:\/\/(\d+)/g)) {
-			if (await feedHasZoomIn(amcp, parseInt(m[1], 10), depth - 1, seen)) return true
+			const c = parseInt(m[1], 10)
+			if (!seen.has(c) && (await feedHasZoomIn(amcp, c, null, seen, depth - 1))) return true
 		}
 		return false
 	}
@@ -337,10 +345,13 @@ function createZoomAudio(deps = {}) {
 		const amcp = getAmcp()
 		const want = feedsOf(getConfig()).find((f) => f.id === persisted.feed)
 		const wantCh = want ? want.channel : null
-		const key = `${wantCh}|${persisted.enabled}|${amcp?.isConnected ? casparEpoch() : 'down'}|${contentSig() ?? ''}`
-		if (!force && feedChecked && feedChecked.key === key && now() - feedChecked.at < FEED_RECHECK_MS) return
+		zoomUp = !!(persisted.enabled && want && (await zoomRunning()))
+		const epoch = amcp?.isConnected ? casparEpoch() : 'down'
+		const sig = zoomUp ? (contentSig([wantCh, ...routed]) ?? '') : ''
+		const key = `${wantCh}|${persisted.enabled}|${zoomUp}|${epoch}|${sig}`
+		if (!force && feedChecked && feedChecked.key === key && (!zoomUp || now() - feedChecked.at < FEED_RECHECK_MS)) return
 		feedChecked = null
-		if (feedChannel != null && feedChannel !== wantCh) {
+		if (feedChannel != null && (feedChannel !== wantCh || !zoomUp)) {
 			await removeConsumer(amcp, feedChannel)
 			feedChannel = null
 		}
@@ -353,8 +364,21 @@ function createZoomAudio(deps = {}) {
 			note = 'Caspar not connected — the return feed attaches once it is'
 			return
 		}
-		if (await feedHasZoomIn(amcp, wantCh)) {
-			await removeConsumer(amcp, wantCh)
+		if (!zoomUp) {
+			stopFeeder()
+			// once per Caspar connection: a consumer an earlier node run left on Caspar goes too
+			if (swept !== epoch) await removeConsumer(amcp, wantCh)
+			swept = epoch
+			note = `Return = ${want.label}, sent only while the Zoom client runs (it is not running).`
+			feedChecked = { key, at: now() }
+			return
+		}
+		const text = amcpInfoText(await amcp.info(wantCh).catch(() => ''))
+		const seen = new Set()
+		const echo = await feedHasZoomIn(amcp, wantCh, text, seen)
+		routed = [...seen].filter((c) => c !== wantCh)
+		if (echo) {
+			if (text.includes(`port_${CONSUMER_INDEX}`)) await amcp.raw(removeCmd(wantCh))
 			feedChannel = null
 			stopFeeder()
 			note = `Mix-minus: ${want.label} plays the Zoom input (${IN_URL}), so sending it back would echo. Return muted; pick a feed without it.`
@@ -362,7 +386,6 @@ function createZoomAudio(deps = {}) {
 			return
 		}
 		spawnFeeder()
-		const text = amcpInfoText(await amcp.info(wantCh).catch(() => ''))
 		if (!text.includes(`port_${CONSUMER_INDEX}`)) await amcp.raw(addCmd(wantCh))
 		feedChannel = wantCh
 		feedChecked = { key, at: now() }
@@ -378,6 +401,7 @@ function createZoomAudio(deps = {}) {
 			ok: true,
 			available,
 			enabled: persisted.enabled,
+			zoomRunning: zoomUp,
 			in: { sink: SINK_IN, present: hasNode(g, SINK_IN), url: IN_URL },
 			out: { source: SRC_OUT, present: hasNode(g, SRC_OUT), feed: persisted.feed },
 			feeds,
@@ -440,11 +464,13 @@ function createZoomAudio(deps = {}) {
 	return { status, apply, restore, zoomEnv, IN_URL }
 }
 
-/** What plays on every channel per OSC (clip per layer), or null without OSC. */
-function oscContentSignature(ctx) {
+/** What plays per OSC (clip per layer) on `channels` (default: every channel), or null without OSC. */
+function oscContentSignature(ctx, channels) {
 	const chans = ctx?.oscState?.getSnapshot?.()?.channels
 	if (!chans || typeof chans !== 'object') return null
+	const only = Array.isArray(channels) ? new Set(channels.map(String)) : null
 	return Object.keys(chans)
+		.filter((ch) => !only || only.has(ch))
 		.sort((a, b) => Number(a) - Number(b))
 		.map((ch) => `${ch}:${oscClipSignatureForChannel(ctx, ch)}`)
 		.join(';')
@@ -457,7 +483,7 @@ function getZoomAudio(ctx) {
 			getAmcp: () => ctx?.amcp,
 			getConfig: () => ctx?.config,
 			casparEpoch: () => ctx?.casparConnection?.connectedEpoch ?? 0,
-			contentSig: () => oscContentSignature(ctx),
+			contentSig: (channels) => oscContentSignature(ctx, channels),
 			log: (l, m) => ctx?.log?.(l, m),
 		})
 	}
