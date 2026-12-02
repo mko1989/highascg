@@ -106,7 +106,7 @@
 		"pngjs": "^7.0.0",
 		"sacn": "^4.6.2",
 		"unzipper": "^0.12.5",
-		"ws": "^8.21.0",
+		"ws": "^8.23.1",
 		"xml2js": "^0.6.2"
 	},
 	"optionalDependencies": {
@@ -115,7 +115,7 @@
 		"three": "^0.185.1"
 	},
 	"overrides": {
-		"ws": "^8.21.0",
+		"ws": "^8.23.1",
 		"uuid": "^11.1.0",
 		"exceljs": {
 			"archiver": "^8.0.0",
