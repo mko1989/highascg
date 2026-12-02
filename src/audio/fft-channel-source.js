@@ -11,6 +11,9 @@
  * Server side the channel's mix is teed by a runtime STREAM consumer at a fixed index to udp://127.0.0.1:52230. Caspar
  * ignores `-ac 2` and sends its full channel layout (~16 ch, 1.5 MB/s); `-filter:a pan=stereo|c0=c0|c1=c1` makes it
  * stereo s16le/48k (190 kB/s, probed 06.11), the shape the FFT engine already takes from the slot tees.
+ * WO-1142: no `-vn` / `-ar`. Caspar's option regex gives every `-name` the next token as its value, so `-vn` swallowed
+ * `-codec:a`; `-ar` (no `:a` stream suffix) was never read. Both were logged as "Unused option". s16le has no video
+ * codec, so no video stream is made, and the channel is already 48 kHz.
  * Runtime consumers are invisible to config diffs, so every live-audio setup re-runs syncFftChannelConsumer.
  */
 
@@ -24,7 +27,7 @@ const FFT_CHANNEL_CONSUMER_INDEX = 9276
 /** Outside the 52221-52228 live-audio slot tees. */
 const FFT_CHANNEL_UDP_PORT = 52230
 const FFT_CHANNEL_FORMAT_ARGS =
-	'-vn -codec:a pcm_s16le -ar 48000 -filter:a pan=stereo|c0=c0|c1=c1 -format s16le'
+	'-codec:a pcm_s16le -filter:a pan=stereo|c0=c0|c1=c1 -format s16le'
 
 /** @returns {{kind:'none'}|{kind:'slot',slot:number}|{kind:'channel',destination:number,bus:'pgm'|'prv'}} */
 function resolveAudioFftSource(cfg) {

@@ -37,7 +37,7 @@ test('destination resolves to the Caspar channel through the channel map (renumb
 test('ADD / REMOVE AMCP strings', () => {
 	assert.equal(
 		M.fftChannelAddCommand(2),
-		'ADD 2-9276 STREAM udp://127.0.0.1:52230?pkt_size=1316 -vn -codec:a pcm_s16le -ar 48000 -filter:a pan=stereo|c0=c0|c1=c1 -format s16le'
+		'ADD 2-9276 STREAM udp://127.0.0.1:52230?pkt_size=1316 -codec:a pcm_s16le -filter:a pan=stereo|c0=c0|c1=c1 -format s16le'
 	)
 	assert.equal(M.fftChannelRemoveCommand(2), 'REMOVE 2-9276')
 })

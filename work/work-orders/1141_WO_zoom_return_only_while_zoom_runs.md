@@ -108,5 +108,4 @@ check on the actual Zoom process covers that case, and still keeps Caspar free w
 
 ## Follow-ups
 
-- The WO-976 FFT tee consumer (`2-9276`, `src/audio/fft-channel-source.js`) carries the same `-vn … -ar 48000` args and logs the same
-  "Unused option" warnings. It is in use (DM3 shader FFT), so changing it needs its own on-box check.
+- The WO-976 FFT tee consumer (`2-9276`) had the same args: fixed in [WO-1142](./1142_WO_fft_channel_tee_consumer_args.md).
