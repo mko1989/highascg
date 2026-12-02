@@ -127,10 +127,35 @@ The owner asked (01.12) for a soak with the Zoom output on.
     running, and Zoom audio reports no error.
   - Screenshot: SOAK cams on PGM shows black. All three inputs report `has_signal true`, and layers 10–12 are on ch 2.
     The cameras are filming the unlit warehouse at night; at 19:17 the same look showed an image.
+- **02.12 04:17 (16.2 h; arm B 12.3 h).**
+  - **Still no leak.**
+
+    | Hour (CET) | RSS min–max (MB) | anon floor (MB) |
+    |---|---|---|
+    | 01 | 5844–6905 | 2397 |
+    | 02 | 5931–6417 | 2468 |
+    | 03 | 6037–6974 | 2573 |
+    | 04 | 6131–7016 | 2667 |
+
+    The anon floor is in its 2.1–2.7 GB band, a nudge up overnight that came back down after the 19:17 one.
+  - The poller sent 44 221 `INFO 2` in 737 min, 0 errors. The consumer is attached, the same feeder `pw-cat` 109150 is
+    running, and Zoom audio reports no error. Caspar pid 109892, no new bursts or valves.
+  - **Driver: 112 action errors in one streak, 02:09–03:15 CET.** Then it recovered by itself; 0 errors after 03:15.
+    - All of them needed the look deck: `no look card on screen`, `no look card "SOAK cams"`, `no such control on
+      screen`, and `reading 'cx'` (a TAKE/Close button not in the list).
+    - In the same hour, 23 tab visits, 19 source browses, 16 hovers and 5 inspector-page switches succeeded. So the Live
+      tab was reachable but its deck/editor area was not in the GUI's element list.
+    - The streak began right after an editor session on FastTrack (02:07:43, which took it) and a Settings tab visit
+      (02:09:36). It ended after an inspector-page switch (03:15:35), and the next stage of SOAK cams worked.
+    - No screenshot exists from the hour, so the state is not known. The 04:17 screenshot is normal: TŁO BAZWE on PGM,
+      Cosy on PRV, 10 cards.
+    - Fewer takes during that hour; the Caspar measurement itself was not affected.
+    - Added a watcher, unit `highascg-soak-errshot` (`<out>/err-shot.sh`). It saves a :0 screenshot plus the event to
+      `<out>/error-shots/` on any action-error, at most one per 3 min, so a repeat can be read.
 
 ## Cleanup at the end
 
-1. `POST /api/zoom/audio {"enabled":false}`, and check that `INFO 2` no longer lists 9277.
+1. Stop `highascg-soak-errshot`. `POST /api/zoom/audio {"enabled":false}`, and check that `INFO 2` no longer lists 9277.
 2. Stop `highascg-info-poll`.
 3. Delete SOAK cams.
 4. Relaunch the GUI plain.
