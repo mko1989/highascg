@@ -56,3 +56,27 @@ func test_odd_rows() -> void:
 	t.eq(_norm(L.to_topology([{"id": "gpu_p3__DP_6", "pairs": ["DP-6", null, "DP-7"]}, {"id": "gpu_x"}, {"id": "GPU_P1", "pairs": []}, null])),
 		_norm(_golden().topologyOdd), "topology: split id, no gpu id, upper case, null row")
 	t.eq(L.port_options({"gpu": {}}), _golden().optionsEmpty, "port options without any GPU data")
+
+
+## A saved auto label (the shown text at save time, live suffix included) must not freeze the live state; an operator's
+## own name still wins.
+func test_custom_label_ignores_saved_auto_labels() -> void:
+	var dp01 := ["DP-0", "DP-1"]
+	t.eq(L.custom_label("DP 0/1 · DP-0 (no mode)", dp01), "", "auto label with the no-mode suffix")
+	t.eq(L.custom_label("DP 0/1 · DP-0", dp01), "", "auto label with the connector")
+	t.eq(L.custom_label("DP 0/1", dp01), "", "bare pair label")
+	t.eq(L.custom_label("DP 6/7 · DP-6", ["DP-6", "DP-7"]), "", "stale connector on another pair")
+	t.eq(L.custom_label("LED left", dp01), "LED left", "operator's own name")
+	t.eq(L.custom_label("DP 0/1 · LED left half", dp01), "DP 0/1 · LED left half", "own text after the pair label")
+	t.eq(L.custom_label("", dp01), "", "empty")
+	t.eq(L.custom_label("Main", []), "Main", "no pairs: kept")
+	var live := {"gpu": {"displays": [{"name": "DP-0", "resolution": "5760x1536", "refreshHz": 50, "connected": true}],
+		"connectors": [], "physicalMap": {"effectiveTopology": [{"physicalPortId": "gpu_p0", "dpA": "DP-0", "dpB": "DP-1"},
+			{"physicalPortId": "gpu_p3", "dpA": "DP-6", "dpB": "DP-7"}]}}}
+	var saved := [{"id": "gpu_p0", "label": "DP 0/1 · DP-0 (no mode)", "pairs": ["DP-0", "DP-1"], "type": "dp", "hidden": false},
+		{"id": "gpu_p3", "label": "DP 6/7 · DP-6", "pairs": ["DP-6", "DP-7"], "type": "dp", "hidden": false}]
+	var col := L.column({"live": live}, saved)
+	var by_id := {}
+	for it in col:
+		by_id[str(it.id)] = str(it.label)
+	t.eq([by_id.get("gpu_p0"), by_id.get("gpu_p3")], ["DP 0/1 · DP-0", "DP 6/7"], "rear panel shows the live labels (box 02.12 state)")

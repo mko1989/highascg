@@ -354,8 +354,13 @@ static func band_rows(payload: Dictionary, live_cm: Variant = null) -> Array:
 		var cid := HS._str(x.get("connectorId")).strip_edges()
 		if cid == "" and x.get("decklinkSlot") != null:
 			cid = _deck_connector(payload, HS._num(x.decklinkSlot))
-		rows.append({"label": label, "detail": extra_detail(x, cm), "connectorId": cid,
-			"portKey": "conn:" + cid if cid != "" else "live_extra:" + (HS._str(x.value) if H.truthy(x.get("value")) else label)})
+		var row := {"label": label, "detail": extra_detail(x, cm), "connectorId": cid,
+			"portKey": "conn:" + cid if cid != "" else "live_extra:" + (HS._str(x.value) if H.truthy(x.get("value")) else label)}
+		# Godot-only: a saved source with no connector (e.g. a webpage added "as CG": no host channel, so no card and no
+		# inspector) had no way to be removed. removeValue = the value POST removeExtraLiveSource matches on.
+		if cid == "" and H.truthy(x.get("value")):
+			row.removeValue = HS._str(x.value)
+		rows.append(row)
 	for c in suggested:
 		if not c is Dictionary or c.get("deviceId") != "caspar_host" or c.get("kind") != "v4l2_in":
 			continue

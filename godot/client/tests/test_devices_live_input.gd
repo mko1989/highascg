@@ -171,5 +171,25 @@ func test_band_rows() -> void:
 		var rows := M.band_rows(c.payload).map(func(r: Dictionary) -> Dictionary:
 			var o := r.duplicate()
 			o.connectorId = r.connectorId if r.connectorId != "" else null
+			o.erase("removeValue")  # Godot-only key (see test_band_rows_remove_value); the golden is the web's rows
 			return o)
 		t.eq(_norm(rows), _norm(c.rows), c.name + ": rows")
+
+
+## A saved live source with no connector (webpage "as CG": no host channel → no card, no inspector) carries removeValue
+## so the band can offer ✕; rows with a connector, or without a value, do not.
+func test_band_rows_remove_value() -> void:
+	var url := "https://wall.sli.do/event/x"
+	var rows := M.band_rows({"extraLiveSources": [
+		{"type": "browser", "value": url, "label": url + " (CG)", "templateOrUrl": url, "browserAsCg": true},
+		{"type": "ndi", "value": "", "label": "No value"},
+		{"type": "ndi", "value": "NDI A", "label": "NDI A", "connectorId": "ndi_1"}]})
+	t.eq(rows.size(), 3, "three band rows")
+	t.eq(rows[0].get("removeValue"), url, "CG webpage row: removeValue = its value")
+	t.eq(rows[1].has("removeValue"), false, "no value → nothing to match on, no ✕")
+	t.eq(rows[2].has("removeValue"), false, "connector row: removed from its inspector")
+	var src := FileAccess.get_file_as_string("res://features/devices/destinations_panel.gd")
+	t.ok(src.contains("{\"removeExtraLiveSource\": {\"value\": r.removeValue}}"), "✕ posts removeExtraLiveSource")
+	var tail := src.substr(src.find("func _remove_live_extra"))
+	t.ok(tail.contains("refresh_requested.emit()") and not tail.substr(0, tail.find("\n\n\n")).contains("_done("),
+		"✕ reloads only: a connector-less source needs no Caspar restart")

@@ -27,7 +27,7 @@ function monitorLabelFromRuntime(rt, display) {
 	return String(rt?.xrandrName || rt?.displayName || rt?.activePort || display?.name || '').trim()
 }
 
-function labelForTopologyPairs(pairs) {
+export function labelForTopologyPairs(pairs) {
 	const list = (pairs || []).filter(Boolean).map(String)
 	if (!list.length) return ''
 	const blob = list.join(' ').toUpperCase()

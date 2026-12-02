@@ -31,6 +31,20 @@ static func prefs_of(list: Variant) -> Dictionary:
 	return {"by_id": by_id, "order": order}
 
 
+## A saved layout label only counts when the operator named the port. layout_items saves the label as shown, and the
+## shown label carries live state ("DP 0/1 · DP-0 (no mode)"), so a saved auto label froze that state: the rear panel
+## said "no mode" long after DP-0 had its 5760x1536 mode, and "DP 6/7 · DP-6" with nothing on DP-6. → "" for an auto
+## label (the pair label, optionally " · <connector>" and " (no mode)"), else the saved text.
+static func custom_label(saved: Variant, pairs: Array) -> String:
+	var text := E.s(saved).strip_edges() if H.truthy(saved) else ""
+	var auto := E.pair_label(pairs)
+	if text == "" or auto == "":
+		return text
+	if text == auto or (text.begins_with(auto + " · ") and E.re("^[^ ]+( \\(no mode\\))?$", text.substr(auto.length() + 3)) != null):
+		return ""
+	return text
+
+
 ## mergeGpuLayoutEntriesWithPrefs (defaultHideDisconnected is always false in the web's callers).
 static func merge(entries: Array, prefs: Dictionary, displays: Array, topo: Array) -> Array:
 	var by_id: Dictionary = prefs.get("by_id", {})
@@ -46,7 +60,7 @@ static func merge(entries: Array, prefs: Dictionary, displays: Array, topo: Arra
 		m.connected = H.truthy(e.get("connected"))
 		m.livePresent = H.truthy(e.get("livePresent"))
 		m.monitor = e.get("monitor") if H.truthy(e.get("monitor")) else ""
-		if H.truthy(R.d(saved).get("label")):
+		if custom_label(R.d(saved).get("label"), R.a(e.get("pairs"))) != "":
 			m.label = str(saved.label)
 		m.topologySlot = (e.get("topologySlot") is bool and e.topologySlot) or E.is_primary(id, sockets)
 		result.append(m)
@@ -65,7 +79,7 @@ static func merge(entries: Array, prefs: Dictionary, displays: Array, topo: Arra
 		var inferred := E.from_topology_row(row, displays, [], [], float(result.size()), [], null)
 		if not R.a(saved.get("pairs")).is_empty():
 			inferred.pairs = R.a(saved.pairs).duplicate()
-		if H.truthy(saved.get("label")):
+		if custom_label(saved.get("label"), R.a(inferred.get("pairs"))) != "":
 			inferred.label = str(saved.label)
 		if saved.get("hidden") != null:
 			inferred.hidden = H.truthy(saved.hidden)

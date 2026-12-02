@@ -3,9 +3,27 @@ import { traceGpuLayoutMergeComplete } from './device-view-gpu-layout-debug.js'
 import {
 	entryFromInferredPhysicalPort,
 	entryFromTopologyRow,
+	labelForTopologyPairs,
 } from './device-view-gpu-port-entries.js'
 import { getLastGpuLayoutTraceSeq } from './device-view-gpu-port-trace-state.js'
 import { isPrimaryTopologySocket } from './device-view-gpu-port-utils.js'
+
+/**
+ * A saved layout label counts only when the operator named the port. The layout is saved with the label as shown, and
+ * that carries live state ("DP 0/1 · DP-0 (no mode)"), so applying it froze the state (WO-1144). Godot twin:
+ * gpu_layout.gd custom_label.
+ * @param {unknown} saved
+ * @param {string[]} pairs
+ * @returns {string} '' for an auto label, else the saved text
+ */
+export function customGpuLabel(saved, pairs) {
+	const text = saved ? String(saved).trim() : ''
+	const auto = labelForTopologyPairs(pairs || [])
+	if (!text || !auto) return text
+	if (text === auto) return ''
+	if (text.startsWith(`${auto} · `) && /^[^ ]+( \(no mode\))?$/.test(text.slice(auto.length + 3))) return ''
+	return text
+}
 
 /**
  * Map RandR pair names to layout slot id (gpu_pN) from saved rear-panel layout or settings topology.
@@ -82,7 +100,7 @@ export function mergeGpuLayoutEntriesWithPrefs(entries, prefs, { defaultHideDisc
 			connected,
 			livePresent,
 			monitor,
-			label: saved?.label ? String(saved.label) : entry.label,
+			label: customGpuLabel(saved?.label, pairs) || entry.label,
 			pairs,
 			topologySlot: entry.topologySlot === true || isPrimaryTopologySocket(id, socketCount),
 		}
@@ -117,7 +135,7 @@ export function mergeGpuLayoutEntriesWithPrefs(entries, prefs, { defaultHideDisc
 		if (saved?.pairs?.length) {
 			inferred.pairs = [...saved.pairs]
 		}
-		if (saved?.label) inferred.label = String(saved.label)
+		if (customGpuLabel(saved?.label, inferred.pairs)) inferred.label = String(saved.label)
 		if (saved?.hidden != null) inferred.hidden = !!saved.hidden
 		result.push(inferred)
 		mergedIds.add(id)

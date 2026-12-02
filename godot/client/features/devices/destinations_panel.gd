@@ -212,10 +212,11 @@ func _ask(text: String, ok_text: String) -> bool:
 	dlg.dialog_text = text
 	dlg.ok_button_text = ok_text
 	dlg.title = "Confirm"
+	dlg.dialog_autowrap = true  # a webpage source's URL is one long word-free line
 	add_child(dlg)
 	dlg.confirmed.connect(func() -> void: _decided.emit(true))
 	dlg.canceled.connect(func() -> void: _decided.emit(false))  # Cancel and the window close
-	dlg.popup_centered()
+	dlg.popup_centered(Vector2i(560, 0))
 	var ok: bool = await _decided
 	dlg.queue_free()
 	return ok
@@ -269,7 +270,33 @@ func _show_band(payload: Dictionary) -> void:
 		if r.connectorId != "":
 			b.tooltip_text += "\nOpen this connector's settings"
 			b.pressed.connect(func() -> void: focus_connector.emit(r.connectorId))
-		_band.add_child(b)
+		if not r.has("removeValue"):
+			_band.add_child(b)
+			continue
+		var row := HBoxContainer.new()
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(b)
+		var x := Button.new()
+		x.text = "✕"
+		x.focus_mode = Control.FOCUS_NONE
+		x.tooltip_text = "Remove this live source"
+		x.pressed.connect(func() -> void: _remove_live_extra(r))
+		row.add_child(x)
+		_band.add_child(row)
+
+
+## A band row with no connector (no inspector to hold a Remove button): confirm, then the same request the
+## host-channel inspector's "Remove … source" sends.
+func _remove_live_extra(r: Dictionary) -> void:
+	if _busy or not await _ask("Remove \"%s\" from Live sources?" % r.label, "Remove"):
+		return
+	_busy = true
+	var res: Dictionary = await DevicesTarget.api.post_json("/api/device-view", {"removeExtraLiveSource": {"value": r.removeValue}})
+	_busy = false
+	if res.ok:  # no Caspar channel behind a connector-less source: reload only, no restart
+		refresh_requested.emit()
+	else:
+		status.emit("Remove live source failed: " + _error(res), false)
 
 
 ## Title, "PGM/PRV · 1920x1080@50" (or "HOST · ch N"), then the output dot(s): one per half for a PGM/PRV pair

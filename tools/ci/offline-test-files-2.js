@@ -106,4 +106,5 @@ module.exports = [
 	'tools/smoke/smoke-wo1103-puppet-humans.test.js', // WO-1103 human test puppets: body / walk / own:<slug> API, MIT asset manifest + notices + recipe, never-distributed excludes, Godot wiring
 	'tools/smoke/smoke-wo1103-dna-convert.test.js', // WO-1103 MetaHuman DNA → GLB converter against a synthetic stand-in dna module (own data)
 	'tools/smoke/smoke-wo1104-drape.test.js', // WO-1104 drape stage object: geometry twin numbers, save path, MVR export + re-import, games' bake + obstacle
+	'tools/smoke/smoke-wo1144-gpu-saved-label.test.js', // WO-1144 a saved auto GPU label (live suffix) no longer freezes the rear panel's label
 ]
