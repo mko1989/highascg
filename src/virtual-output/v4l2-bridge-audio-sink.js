@@ -120,7 +120,7 @@ async function ensureAlsaLoopback(ctx, config) {
 		_sinkState = { cardId }
 		return {
 			ok: true,
-			casparPath: `-f alsa ${playbackDevice}`,
+			casparPath: `${playbackDevice} -format alsa`,
 			captureDevice,
 			captureHint: `${cardId} (ALSA capture device 1)`,
 		}
@@ -140,7 +140,7 @@ async function ensureAlsaLoopback(ctx, config) {
 			_sinkState = { cardId }
 			return {
 				ok: true,
-				casparPath: `-f alsa ${playbackDevice}`,
+				casparPath: `${playbackDevice} -format alsa`,
 				captureDevice,
 				captureHint: `${cardId} (ALSA capture device 1)`,
 			}

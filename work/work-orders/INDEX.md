@@ -1,6 +1,6 @@
 # Work-order index (generated — `node tools/wo/build-index.js`, do not edit)
 
-1042 live WOs (34 open, 164 in progress, 844 done) and 51 deprecated. Line: `- <WO> <STATUS> [<area>+<other areas>] <title> → <file>`; paths are
+1043 live WOs (34 open, 165 in progress, 844 done) and 51 deprecated. Line: `- <WO> <STATUS> [<area>+<other areas>] <title> → <file>`; paths are
 relative to `work/work-orders/`. Search it instead of the WO files: `rg -i "<keyword>" work/work-orders/INDEX.md`;
 not done: `rg " (OPEN|IN PROGRESS) " work/work-orders/INDEX.md`; one area: `rg "\[audio" …`. Then open the file.
 Deprecated WOs live in `deprecated/` and are NOT a source of truth — follow the successor named in their status.
@@ -194,7 +194,7 @@ Deprecated WOs live in `deprecated/` and are NOT a source of truth — follow th
 - 1076 DONE [engine+process] Installable, opt-in modules (external modules: install / enable / disable at ru… → 1076_WO_installable_opt_in_modules.md
 - 1139 DONE [engine+media] Look layers playing a shm ring break after a save: shm://visuals stored as shm:… → 1139_WO_shm_ring_layer_collapsed_on_save.md
 
-## amcp — AMCP client and protocol (21)
+## amcp — AMCP client and protocol (22)
 
 - 07 DONE [amcp] Complete AMCP Protocol API Implementation → 07_WO_AMCP_PROTOCOL_API.md
 - 08 DONE [amcp+audio] CasparCG Client Features — OSC status, VU meters, layer/channel status → 08_WO_CASPARCG_CLIENT_FEATURES.md
@@ -217,6 +217,7 @@ Deprecated WOs live in `deprecated/` and are NOT a source of truth — follow th
 - 867 DONE [amcp+os-iso] Caspar build: CasparCG/server#1762 effects (BLUR / SHARPEN / GRAIN) brought up… → 867_WO_caspar_pr1762_effects_fixes.md
 - 943 DONE [amcp+mapping] "APPLY 1-65535 SLICES CLEAR … 403 APPLY FAILED" logged as an error on every Cas… → 943_WO_caps_probe_apply_noise_without_gpu_mapping.md
 - 1037 DONE [amcp+engine] A PIP border new on a layer of a PGM-only screen never showed (batch: clear bef… → 1037_WO_batch_clear_before_cg_add_loses_border.md
+- 1143 IN PROGRESS [amcp+audio] Caspar ffmpeg consumer args audit: MJPEG quality, ALSA consumers, stream/record… → 1143_WO_caspar_consumer_args_audit.md
 
 ## caspar-build — CasparCG server build and binaries (23)
 

@@ -31,7 +31,10 @@ function defaultFfmpegAudioArgs(path, layout, bufferBytes) {
 			: ch >= 6
 				? 192000
 				: 48000
-	return `-vn -acodec ${codec} -ar 48000 -ac ${ch} -f ${fmt} -buffer_size ${buf}`
+	void buf // WO-1143: buffer_size is not an alsa/pulse muxer option (Caspar logged it unused)
+	const pan = ch === 2 ? "stereo" : `${ch}c`
+	const map = Array.from({ length: ch }, (_, i) => `c${i}=c${i}`).join("|")
+	return `-format ${fmt} -filter:a pan=${pan}|${map} -codec:a ${codec}`
 }
 
 /**
@@ -115,19 +118,19 @@ function buildScreenFfmpegConsumersXml(config, screenIdx1) {
 		const customArgs = String(config[`screen_${screenIdx1}_ffmpeg_audio_args`] || '').trim()
 		const args = customArgs || defaultFfmpegAudioArgs(pathRaw, layout, buf)
 		xml += `
-                <ffmpeg-consumer>
+                <ffmpeg>
                     <path>${escapeXml(pathRaw)}</path>
                     <args>${escapeXml(args)}</args>
-                </ffmpeg-consumer>`
+                </ffmpeg>`
 	}
 	if (path2) {
 		const custom2 = String(config[`screen_${screenIdx1}_ffmpeg_audio_args_2`] || '').trim()
 		const args2 = custom2 || defaultFfmpegAudioArgs(path2, layout, buf)
 		xml += `
-                <ffmpeg-consumer>
+                <ffmpeg>
                     <path>${escapeXml(path2)}</path>
                     <args>${escapeXml(args2)}</args>
-                </ffmpeg-consumer>`
+                </ffmpeg>`
 	}
 	return xml
 }
@@ -173,20 +176,20 @@ function buildExtraAudioFfmpegConsumersXml(config, idx1) {
 	const args = customArgs || defaultFfmpegAudioArgs(pathRaw, layout, Number.isFinite(bufIn) ? bufIn : undefined)
 
 	let xml = `
-                <ffmpeg-consumer>
+                <ffmpeg>
                     <path>${escapeXml(pathRaw)}</path>
                     <args>${escapeXml(args)}</args>
-                </ffmpeg-consumer>`
+                </ffmpeg>`
 
 	const path2 = String(config[`extra_audio_${idx1}_ffmpeg_audio_path_2`] || '').trim()
 	if (path2) {
 		const custom2 = String(config[`extra_audio_${idx1}_ffmpeg_audio_args_2`] || '').trim()
 		const args2 = custom2 || defaultFfmpegAudioArgs(path2, layout, Number.isFinite(bufIn) ? bufIn : undefined)
 		xml += `
-                <ffmpeg-consumer>
+                <ffmpeg>
                     <path>${escapeXml(path2)}</path>
                     <args>${escapeXml(args2)}</args>
-                </ffmpeg-consumer>`
+                </ffmpeg>`
 	}
 	return xml
 }

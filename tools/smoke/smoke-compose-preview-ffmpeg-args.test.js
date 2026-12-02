@@ -50,7 +50,7 @@ describe('compose-preview-ffmpeg-args', () => {
 		assert.match(args, /-format image2 -update 1/)
 		assert.match(args, /-codec:v mjpeg/)
 		assert.match(args, /format=yuvj420p/)
-		assert.match(args, /-q:v:v 10/)
+		assert.match(args, /-qmin:v 10 -qmax:v 10/) // WO-1143: -q:v:v was dropped by Caspar (not a codec option)
 		assert.doesNotMatch(args, /format=yuv420p/)
 	})
 

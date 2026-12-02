@@ -87,7 +87,7 @@ function buildComposeFfmpegConsumerArgs(composePreview = {}) {
 	})
 	const q = clampJpegQuality(composePreview.jpegQuality, 10)
 	const fps = clampComposePreviewFps(composePreview.fps, 2)
-	return `-filter:v ${filter} -codec:v mjpeg -q:v:v ${q} -r ${fps} -format image2 -update 1`
+	return `-filter:v ${filter} -codec:v mjpeg -qmin:v ${q} -qmax:v ${q} -r ${fps} -format image2 -update 1`
 }
 
 /**

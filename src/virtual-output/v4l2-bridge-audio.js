@@ -29,7 +29,7 @@ function isVirtualCameraAudioEnabled(config) {
  * @returns {string}
  */
 function buildV4l2BridgeAudioCasparArgs() {
-	return '-filter:a aformat=channel_layouts=stereo,aresample=48000 -codec:a pcm_s16le -ar 48000 -ac 2'
+	return '-filter:a aformat=channel_layouts=stereo,aresample=48000 -codec:a pcm_s16le'
 }
 
 /**
@@ -119,7 +119,7 @@ function getV4l2BridgeAudioStats(config) {
 	const ch = Math.max(1, parseInt(String(vc.channel ?? _audioState.channel ?? 1), 10) || 1)
 	const { cardId, captureDevice } = resolveAlsaLoopbackConfig(config || {})
 	const activeCard = getAlsaLoopbackCardId()
-	const casparPath = _audioState.casparPath || `-f alsa plughw:${cardId},0,0`
+	const casparPath = _audioState.casparPath || `plughw:${cardId},0,0 -format alsa`
 	const captureHint = _audioState.captureHint || `${cardId} (ALSA capture device 1)`
 
 	return {

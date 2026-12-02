@@ -145,7 +145,7 @@ function buildV4l2BridgeCasparFfmpegArgs(config) {
 	if (scale) parts.push(scale)
 	parts.push(buildMjpegPixelFormatFilter(), `fps=${fps}`)
 	const q = clampJpegQuality(vc.jpegQuality, 10)
-	return `-filter:v ${parts.join(',')} -codec:v mjpeg -q:v:v ${q} -format image2 -update 1`
+	return `-filter:v ${parts.join(',')} -codec:v mjpeg -qmin:v ${q} -qmax:v ${q} -format image2 -update 1`
 }
 
 /**
@@ -193,7 +193,7 @@ function buildV4l2BridgeCasparStreamAddParams(config) {
 	parts.push(buildMjpegPixelFormatFilter(), `fps=${fps}`)
 	const q = clampJpegQuality(vc.jpegQuality, 10)
 	const params =
-		`${streamUri} -format nut -filter:v ${parts.join(',')} -codec:v mjpeg -q:v:v ${q}` +
+		`${streamUri} -format nut -filter:v ${parts.join(',')} -codec:v mjpeg -qmin:v ${q} -qmax:v ${q}` +
 		' -filter:a aformat=channel_layouts=stereo,aresample=48000 -codec:a aac -b:a 128k'
 	return { streamUri, port, params }
 }

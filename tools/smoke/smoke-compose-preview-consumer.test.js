@@ -25,7 +25,7 @@ describe('compose-preview-consumer', () => {
 		assert.match(params, /format=yuvj420p/)
 		assert.match(params, /fps=5/)
 		assert.match(params, /-codec:v mjpeg/)
-		assert.match(params, /-q:v:v 8/)
+		assert.match(params, /-qmin:v 8 -qmax:v 8/) // WO-1143
 	})
 
 	it('buildComposeFileAddParams includes -r argument from fps setting (T201.4)', () => {
