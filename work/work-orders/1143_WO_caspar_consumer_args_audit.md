@@ -70,8 +70,13 @@ Second commit (stream / record / RTMP / compose `-r`):
   - `smoke-wo249-audio-pair-select`: single pan filter.
   - `smoke-config-generator-routing-4`: no `-ac`, one `-filter:a`.
   - `smoke-compose-preview-*`: `fps=` clamps, no `-r`.
-- Kept: the Godot stream/record panel still lists "copy" (`stream_record_model.gd:21`, golden parity fixtures hold it).
-  The server now records/streams it as aac, so it works. Hiding it is a UI choice for the owner.
+- Owner 02.12 "remove the copy option" (third commit):
+  - removed from the Godot stream/record panel (`stream_record_model.gd` ACODEC) and from the web inspectors
+    (`client/components/device-view-inspector-record.js` / `-stream.js`);
+  - `src/api/settings-post.js` accepts only aac / none, so a saved "copy" becomes "aac" on the next save;
+  - the builder still encodes a stored "copy" as aac until then;
+  - golden `godot/client/tests/golden/devices_output_ports.json`: the option lists lost "copy", and the "record codecs"
+    case uses "none" (still a non-default codec through load / start / save).
 
 ## What was VERIFIED
 

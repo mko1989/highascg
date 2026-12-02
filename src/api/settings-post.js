@@ -283,7 +283,7 @@ async function handlePost(path, body, ctx) {
 				const videoCodecRaw = String(x.videoCodec || 'h264').trim().toLowerCase()
 				const videoCodec = ['h264', 'hevc'].includes(videoCodecRaw) ? videoCodecRaw : 'h264'
 				const audioCodecRaw = String(x.audioCodec || 'aac').trim().toLowerCase()
-				const audioCodec = ['aac', 'copy', 'none'].includes(audioCodecRaw) ? audioCodecRaw : 'aac'
+				const audioCodec = ['aac', 'none'].includes(audioCodecRaw) ? audioCodecRaw : 'aac' // WO-1143: no copy (saved copy → aac)
 				const encoderPresetRaw = String(x.encoderPreset || 'veryfast').trim().toLowerCase()
 				const encoderPreset = encoderPresetRaw || 'veryfast'
 				return {
@@ -328,7 +328,7 @@ async function handlePost(path, body, ctx) {
 				const videoCodecRaw = String(x.videoCodec || 'h264').trim().toLowerCase()
 				const videoCodec = ['h264', 'hevc'].includes(videoCodecRaw) ? videoCodecRaw : 'h264'
 				const audioCodecRaw = String(x.audioCodec || 'aac').trim().toLowerCase()
-				const audioCodec = ['aac', 'copy', 'none'].includes(audioCodecRaw) ? audioCodecRaw : 'aac'
+				const audioCodec = ['aac', 'none'].includes(audioCodecRaw) ? audioCodecRaw : 'aac' // WO-1143: no copy (saved copy → aac)
 				const encoderPresetRaw = String(x.encoderPreset || 'veryfast').trim().toLowerCase()
 				const encoderPreset = encoderPresetRaw || 'veryfast'
 				return {

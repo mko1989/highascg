@@ -18,7 +18,7 @@ const TYPES := [["ndi", "NDI"], ["rtmp", "RTMP"], ["srt", "SRT"], ["udp", "UDP"]
 const QUALITY := [["low", "low"], ["medium", "medium"], ["high", "high"]]
 const VCODEC := [["h264", "h264"], ["hevc", "hevc"]]
 const PRESET := [["ultrafast", "ultrafast"], ["veryfast", "veryfast"], ["fast", "fast"], ["medium", "medium"], ["slow", "slow"]]
-const ACODEC := [["aac", "aac"], ["copy", "copy"], ["none", "none"]]
+const ACODEC := [["aac", "aac"], ["none", "none"]]  # WO-1143: no "copy" — Caspar only has mixed PCM, nothing to copy
 const SRT_MODE := [["caller", "srt: caller"], ["listener", "srt: listener"]]
 const PAIR := [["all", "audio pair: all"], ["1+2", "audio pair: 1+2"], ["3+4", "audio pair: 3+4"], ["5+6", "audio pair: 5+6"],
 	["7+8", "audio pair: 7+8"]]

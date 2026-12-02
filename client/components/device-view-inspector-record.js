@@ -61,7 +61,7 @@ export function renderRecordOutControls(h, conn, { currentSettings, streamingSta
 	presetSel.innerHTML = '<option value="ultrafast">ultrafast</option><option value="veryfast">veryfast</option><option value="fast">fast</option><option value="medium">medium</option><option value="slow">slow</option>'
 	presetSel.value = String(saved.encoderPreset || caspar.encoderPreset || 'veryfast').toLowerCase()
 	const aCodecSel = Object.assign(document.createElement('select'), { className: 'device-view__destinations-type' })
-	aCodecSel.innerHTML = '<option value="aac">aac</option><option value="copy">copy</option><option value="none">none</option>'
+	aCodecSel.innerHTML = '<option value="aac">aac</option><option value="none">none</option>'
 	aCodecSel.value = String(saved.audioCodec || caspar.audioCodec || 'aac').toLowerCase()
 	const aBitrateIn = Object.assign(document.createElement('input'), {
 		className: 'device-view__destinations-type',
