@@ -112,6 +112,21 @@ The owner asked (01.12) for a soak with the Zoom output on.
     The 19:17 "anon floor +0.1 GB/h" did not continue: it is back to 2.2 GB, the arm-A level.
   - The poller sent 22 621 `INFO 2` in 377 min, 0 errors, max mean reply 6 ms. The consumer is attached, the same
     feeder `pw-cat` 109150 is running, Zoom audio reports no error, and the GUI looks normal.
+- **02.12 01:17 (13.2 h; arm B 9.3 h).**
+  - Driver: 911 actions, 390 takes, still 1 error. No new event types. Caspar pid 109892.
+  - **Arm B continues with no leak.**
+
+    | Hour (CET) | RSS min–max (MB) | anon floor (MB) |
+    |---|---|---|
+    | 22 | 5853–6785 | 2461 |
+    | 23 | 6052–6962 | 2644 |
+    | 00 | 5727–6832 | 2319 |
+    | 01 | 5869–6905 | 2461 |
+
+  - The poller sent 33 421 `INFO 2` in 557 min, 0 errors. The consumer is attached, the same feeder `pw-cat` 109150 is
+    running, and Zoom audio reports no error.
+  - Screenshot: SOAK cams on PGM shows black. All three inputs report `has_signal true`, and layers 10–12 are on ch 2.
+    The cameras are filming the unlit warehouse at night; at 19:17 the same look showed an image.
 
 ## Cleanup at the end
 
