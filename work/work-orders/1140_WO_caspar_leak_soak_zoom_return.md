@@ -1,6 +1,6 @@
 # WO-1140 — Caspar leak soak with the Zoom return on PGM (Zoom STREAM consumer, then plus the 1 Hz INFO)
 **Area:** audio, amcp
-**Status: IN PROGRESS (soak 01.12 12:03 → 02.12 12:00)**
+**Status: IN PROGRESS (soak 01.12 12:03 → 03.12 10:00, extended by the owner 02.12)**
 
 Follow-up of [WO-1137](./1137_WO_caspar_leak_gui_soak_visuals_shm.md). Three soaks (WO-1133/1135/1137, ~150 h) never
 reproduced the show-day leak. The Caspar logs show the Zoom bridge ran on every leak day and in none of the soaks:
@@ -152,6 +152,22 @@ The owner asked (01.12) for a soak with the Zoom output on.
     - Fewer takes during that hour; the Caspar measurement itself was not affected.
     - Added a watcher, unit `highascg-soak-errshot` (`<out>/err-shot.sh`). It saves a :0 screenshot plus the event to
       `<out>/error-shots/` on any action-error, at most one per 3 min, so a repeat can be read.
+- **02.12 06:44: extended to Thursday 03.12 10:00 (owner).**
+  - Both units were restarted with the same `--out` and the new `--until`:
+    - `highascg-gui-soak … --until 2026-12-03T10:00 --cams-look 'SOAK cams' --hard`;
+    - `highascg-info-poll … --until 2026-12-03T10:00`, starting at once.
+  - The INFO poll had a 0.05 s gap (`info-poll-stop` / `-start` in events.jsonl).
+  - Run-1 driver totals are in `<out>/status-run1.json`: 18.7 h, 1268 actions, 521 takes, 113 errors. The counters in
+    status.json start again from 06:44.
+  - Caspar (pid 109892), the Zoom return and samples.csv continued untouched.
+  - **Slip:** stopping the soak unit also killed the Godot GUI. The driver's relaunched GUI lives in the unit's cgroup
+    despite `setsid`, so systemd's control-group kill took it too. Run-1's "put the starting look back" step therefore
+    failed (`restore-error`, ECONNRESET). The new driver found the listener silent and relaunched the GUI, pid 1076821;
+    the first take was at 06:52.
+  - Next time, extend without killing the GUI: start the driver with `--property=KillMode=process`, or launch the GUI
+    outside the unit.
+  - The run-1 driver unit peaked at 975 MB of memory over 18.7 h (WO-1137: 85 MB over 22 h). A driver-side growth,
+    perhaps the error streak's retries; not Caspar. Watch it in run 2 (`systemctl --user status highascg-gui-soak`).
 
 ## Cleanup at the end
 
